@@ -2,7 +2,9 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Widgets\CashShiftStatusWidget;
 use App\Filament\Widgets\ClinicStatsOverview;
+use App\Filament\Widgets\WaitingRoomControlWidget;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
@@ -29,8 +31,8 @@ class AdminPanelProvider extends PanelProvider
             ->authGuard('admin')
             ->login()
             ->colors([
-                'primary' => Color::Teal,      // لون طبي هادئ ومريح ومميز للعيادات
-                'gray' => Color::Slate,        // تباين نقي وحديث في الدارك مود واللايت
+                'primary' => Color::Teal,
+                'gray' => Color::Slate,
                 'info' => Color::Sky,
                 'success' => Color::Emerald,
                 'warning' => Color::Amber,
@@ -48,7 +50,9 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->discoverWidgets(in: app_path('Filament/Widgets'), for: 'App\Filament\Widgets')
             ->widgets([
+                CashShiftStatusWidget::class,
                 ClinicStatsOverview::class,
+                WaitingRoomControlWidget::class,
             ])
             ->middleware([
                 EncryptCookies::class,

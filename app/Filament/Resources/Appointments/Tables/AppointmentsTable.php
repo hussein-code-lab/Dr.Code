@@ -4,11 +4,14 @@ namespace App\Filament\Resources\Appointments\Tables;
 
 use App\Actions\CheckInPatientAction;
 use App\Actions\CollectAppointmentFeeAction;
+use App\Actions\Communication\NotifyUpcomingQueuePatientsAction;
+use App\Actions\Queue\MarkPatientNoShowAction;
 use App\Actions\StartConsultationAction;
 use App\Enums\AppointmentSource;
 use App\Enums\AppointmentStatus;
 use App\Enums\PaymentMethod;
 use App\Filament\Resources\Consultations\ConsultationResource;
+use App\Models\Admin;
 use App\Models\Appointment;
 use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
@@ -55,6 +58,14 @@ class AppointmentsTable
                 TextColumn::make('source')
                     ->label('المصدر')
                     ->badge(),
+
+                IconColumn::make('is_emergency')
+                    ->label('طوارئ')
+                    ->boolean()
+                    ->trueIcon('heroicon-m-exclamation-triangle')
+                    ->trueColor('danger')
+                    ->falseIcon('heroicon-m-minus')
+                    ->falseColor('gray'),
 
                 TextColumn::make('status')
                     ->label('الحالة')
@@ -107,7 +118,13 @@ class AppointmentsTable
                     ->label('بدء الكشف')
                     ->icon('heroicon-m-play')
                     ->color('success')
-                    ->visible(fn (Appointment $record): bool => in_array($record->status, [AppointmentStatus::Waiting, AppointmentStatus::InConsultation]))
+                    ->visible(function (Appointment $record): bool {
+                        $user = auth('admin')->user();
+
+                        return in_array($record->status, [AppointmentStatus::Waiting, AppointmentStatus::InConsultation], true)
+                            && $user instanceof Admin
+                            && $user->can('create_consultation');
+                    })
                     ->action(function (Appointment $record) {
                         $consultation = app(StartConsultationAction::class)->execute($record);
 
@@ -118,7 +135,14 @@ class AppointmentsTable
                     ->label('تحصيل الرسوم')
                     ->icon('heroicon-o-banknotes')
                     ->color('success')
-                    ->visible(fn (Appointment $record): bool => ! $record->is_paid && $record->status !== AppointmentStatus::Cancelled)
+                    ->visible(function (Appointment $record): bool {
+                        $user = auth('admin')->user();
+
+                        return ! $record->is_paid
+                            && $record->status !== AppointmentStatus::Cancelled
+                            && $user instanceof Admin
+                            && $user->can('create_payment');
+                    })
                     ->form([
                         Placeholder::make('patient_info')
                             ->label('المريض')
@@ -157,6 +181,47 @@ class AppointmentsTable
                             ->send();
                     }),
 
+                Action::make('sendWhatsappAlert')
+                    ->label('تنبيه واتساب')
+                    ->icon('heroicon-o-chat-bubble-left-ellipsis')
+                    ->color('info')
+                    ->visible(function (Appointment $record): bool {
+                        $user = auth('admin')->user();
+
+                        return in_array($record->status, [AppointmentStatus::Booked, AppointmentStatus::Waiting], true)
+                            && $user instanceof Admin
+                            && ($user->hasRole('super_admin') || $user->can('send_whatsapp_message'));
+                    })
+                    ->action(function (Appointment $record): void {
+                        $log = app(NotifyUpcomingQueuePatientsAction::class)->notifySingleAppointment(
+                            appointment: $record,
+                            triggeredBy: auth('admin')->id(),
+                        );
+
+                        Notification::make()
+                            ->title('تمت جدولة تنبيه واتساب للمريض')
+                            ->body("الحالة: {$log->status->getLabel()}")
+                            ->success()
+                            ->send();
+                    }),
+
+                Action::make('markNoShow')
+                    ->label('تسجيل غياب')
+                    ->icon('heroicon-o-user-minus')
+                    ->color('gray')
+                    ->requiresConfirmation()
+                    ->modalHeading('تسجيل غياب المريض (No-Show)')
+                    ->modalDescription('سيتم تحديث حالة الموعد إلى لم يحضر دون تعديل أرقام باقي المرضى.')
+                    ->visible(fn (Appointment $record): bool => in_array($record->status, [AppointmentStatus::Booked, AppointmentStatus::Waiting], true))
+                    ->action(function (Appointment $record): void {
+                        app(MarkPatientNoShowAction::class)->execute($record);
+
+                        Notification::make()
+                            ->title('تم تسجيل غياب المريض')
+                            ->warning()
+                            ->send();
+                    }),
+
                 Action::make('cancel')
                     ->label('إلغاء')
                     ->icon('heroicon-m-x-circle')
@@ -164,7 +229,7 @@ class AppointmentsTable
                     ->requiresConfirmation()
                     ->modalHeading('إلغاء الموعد')
                     ->modalDescription('هل أنت متأكد من إلغاء هذا الموعد؟')
-                    ->visible(fn (Appointment $record): bool => in_array($record->status, [AppointmentStatus::Booked, AppointmentStatus::Waiting]))
+                    ->visible(fn (Appointment $record): bool => in_array($record->status, [AppointmentStatus::Booked, AppointmentStatus::Waiting], true))
                     ->action(function (Appointment $record): void {
                         $record->update(['status' => AppointmentStatus::Cancelled]);
 

@@ -2,10 +2,17 @@
 
 namespace App\Filament\Resources\Invoices\Pages;
 
+use App\Actions\Billing\CreateOrUpdateInvoiceAction;
 use App\Filament\Resources\Invoices\InvoiceResource;
 use Filament\Resources\Pages\CreateRecord;
+use Illuminate\Database\Eloquent\Model;
 
 class CreateInvoice extends CreateRecord
 {
     protected static string $resource = InvoiceResource::class;
+
+    protected function handleRecordCreation(array $data): Model
+    {
+        return app(CreateOrUpdateInvoiceAction::class)->execute($data);
+    }
 }

@@ -6,9 +6,11 @@ use App\Filament\Resources\Patients\Pages\CreatePatient;
 use App\Filament\Resources\Patients\Pages\EditPatient;
 use App\Filament\Resources\Patients\Pages\ListPatients;
 use App\Filament\Resources\Patients\Pages\ViewPatient;
+use App\Filament\Resources\Patients\RelationManagers\VitalsRelationManager;
 use App\Filament\Resources\Patients\Schemas\PatientForm;
 use App\Filament\Resources\Patients\Schemas\PatientInfolist;
 use App\Filament\Resources\Patients\Tables\PatientsTable;
+use App\Filament\Resources\Shared\RelationManagers\MedicalAttachmentsRelationManager;
 use App\Models\Patient;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -53,7 +55,8 @@ class PatientResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            VitalsRelationManager::class,
+            MedicalAttachmentsRelationManager::class,
         ];
     }
 

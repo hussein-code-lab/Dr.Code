@@ -2,11 +2,16 @@
 
 namespace App\Filament\Resources\Consultations\Schemas;
 
+use App\Actions\Medical\ApplyPrescriptionTemplateAction;
+use App\Models\Consultation;
 use App\Models\Medicine;
+use App\Models\PrescriptionTemplate;
+use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Group;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Tabs;
@@ -21,6 +26,60 @@ class ConsultationForm
     {
         return $schema
             ->components([
+                Placeholder::make('clinical_alert_banner')
+                    ->hiddenLabel()
+                    ->visible(fn (?Consultation $record): bool => (bool) $record?->patient?->hasClinicalAlerts())
+                    ->content(fn (?Consultation $record) => $record?->patient
+                        ? view('filament.components.clinical-alert-banner', ['patient' => $record->patient])
+                        : null)
+                    ->columnSpanFull(),
+
+                Section::make('تطبيق قالب روشتة وتشخيص سريع (Macro)')
+                    ->collapsible()
+                    ->schema([
+                        Select::make('prescription_template_id')
+                            ->label('تطبيق قالب روشتة جاهز')
+                            ->placeholder('اختر بروتوكولاً جاهزاً لملء التشخيص والأدوية فوراً...')
+                            ->options(fn (): array => PrescriptionTemplate::query()
+                                ->where('is_active', true)
+                                ->orderBy('name')
+                                ->pluck('name', 'id')
+                                ->all())
+                            ->searchable()
+                            ->live()
+                            ->dehydrated(false)
+                            ->afterStateUpdated(function (Set $set, ?int $state): void {
+                                if (! $state) {
+                                    return;
+                                }
+
+                                $applied = app(ApplyPrescriptionTemplateAction::class)->execute($state);
+
+                                if (filled($applied['diagnosis'])) {
+                                    $set('diagnosis', $applied['diagnosis']);
+                                }
+
+                                if (filled($applied['clinical_notes'])) {
+                                    $set('internal_notes', $applied['clinical_notes']);
+                                }
+
+                                if (filled($applied['general_advice'])) {
+                                    $set('prescription.general_advice', $applied['general_advice']);
+                                }
+
+                                if (! empty($applied['items'])) {
+                                    $set('prescription.items', $applied['items']);
+                                }
+
+                                Notification::make()
+                                    ->title("تم تطبيق قالب: {$applied['template_name']}")
+                                    ->body('يمكنك تعديل أي دواء أو جرعة قبل الحفظ النهائي.')
+                                    ->success()
+                                    ->send();
+                            }),
+                    ])
+                    ->columnSpanFull(),
+
                 Tabs::make('تفاصيل الكشف الطبي والروشتة')
                     ->tabs([
                         Tab::make('الفحص السريري')
@@ -84,14 +143,16 @@ class ConsultationForm
                                             ->schema([
                                                 Select::make('medicine_id')
                                                     ->label('اختيار من الأدوية السريعة')
-                                                    ->options(fn () => class_exists(Medicine::class) ? Medicine::pluck('trade_name', 'id') : [])
+                                                    ->options(fn (): array => Medicine::query()->orderBy('trade_name')->pluck('trade_name', 'id')->all())
                                                     ->searchable()
                                                     ->live()
+                                                    ->dehydrated(false)
                                                     ->columnSpan(4)
-                                                    ->afterStateUpdated(function (Get $get, Set $set, ?int $state) {
+                                                    ->afterStateUpdated(function (Get $get, Set $set, ?int $state): void {
                                                         if (! $state) {
                                                             return;
                                                         }
+
                                                         $medicine = Medicine::find($state);
                                                         if ($medicine) {
                                                             $set('medicine_name', $medicine->trade_name);
@@ -120,6 +181,7 @@ class ConsultationForm
                                                 TextInput::make('duration')
                                                     ->label('المدة')
                                                     ->placeholder('5 أيام')
+                                                    ->required()
                                                     ->columnSpan(3),
 
                                                 TextInput::make('instructions')
@@ -133,6 +195,5 @@ class ConsultationForm
                     ])
                     ->columnSpanFull(),
             ]);
-
     }
 }

@@ -8,6 +8,7 @@ use App\Filament\Resources\Consultations\Pages\ViewConsultation;
 use App\Filament\Resources\Consultations\Schemas\ConsultationForm;
 use App\Filament\Resources\Consultations\Schemas\ConsultationInfolist;
 use App\Filament\Resources\Consultations\Tables\ConsultationsTable;
+use App\Filament\Resources\Shared\RelationManagers\MedicalAttachmentsRelationManager;
 use App\Models\Consultation;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -50,7 +51,7 @@ class ConsultationResource extends Resource
     public static function getRelations(): array
     {
         return [
-            //
+            MedicalAttachmentsRelationManager::class,
         ];
     }
 

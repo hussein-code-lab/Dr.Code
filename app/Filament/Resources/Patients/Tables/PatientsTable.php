@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Patients\Tables;
 
 use App\Enums\Gender;
+use App\Models\Patient;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -42,6 +43,13 @@ class PatientsTable
                     ->label('الفصيلة')
                     ->badge()
                     ->color('danger'),
+
+                TextColumn::make('outstanding_balance')
+                    ->label('المديونية')
+                    ->state(fn (Patient $record): float => $record->outstandingBalance())
+                    ->money('EGP')
+                    ->badge()
+                    ->color(fn (Patient $record): string => $record->outstandingBalance() > 0 ? 'danger' : 'success'),
 
                 TextColumn::make('created_at')
                     ->label('تاريخ التسجيل')
