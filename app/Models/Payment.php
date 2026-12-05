@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Spatie\Activitylog\Models\Concerns\LogsActivity;
@@ -15,17 +16,20 @@ class Payment extends Model
     protected $fillable = [
         'invoice_id',
         'cash_shift_id',
+        'type',
         'amount',
         'payment_method',
         'reference_number',
         'paid_at',
         'received_by',
         'notes',
+        'reason',
     ];
 
     protected function casts(): array
     {
         return [
+            'type' => PaymentType::class,
             'amount' => 'decimal:2',
             'payment_method' => PaymentMethod::class,
             'paid_at' => 'datetime',
@@ -40,9 +44,9 @@ class Payment extends Model
             ->logOnlyDirty()
             ->dontLogEmptyChanges()
             ->setDescriptionForEvent(fn (string $eventName): string => match ($eventName) {
-                'created' => 'تسجيل دفعة مالية',
-                'updated' => 'تعديل دفعة مالية',
-                'deleted' => 'حذف دفعة مالية',
+                'created' => $this->type === PaymentType::Refund ? 'تسجيل مرتجع مالي (استرداد)' : 'تسجيل دفعة مالية',
+                'updated' => 'تعديل حركة مالية',
+                'deleted' => 'حذف حركة مالية',
                 default => $eventName,
             });
     }

@@ -5,6 +5,7 @@ namespace App\Actions\Billing;
 use App\Enums\CashShiftStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentType;
 use App\Models\CashShift;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -52,7 +53,14 @@ final class RecordPaymentAction
                 ]);
             }
 
-            $currentPaid = round((float) $lockedInvoice->payments()->sum('amount'), 2);
+            $grossPaid = round((float) $lockedInvoice->payments()
+                ->where('type', PaymentType::Payment)
+                ->sum('amount'), 2);
+            $refunded = round((float) $lockedInvoice->payments()
+                ->where('type', PaymentType::Refund)
+                ->sum('amount'), 2);
+
+            $currentPaid = round(max(0.0, $grossPaid - $refunded), 2);
             $currentRemaining = round(max(0, (float) $lockedInvoice->total_amount - $currentPaid), 2);
 
             if ($currentRemaining <= 0.0) {
@@ -83,6 +91,7 @@ final class RecordPaymentAction
             $payment = Payment::create([
                 'invoice_id' => $lockedInvoice->id,
                 'cash_shift_id' => $resolvedShiftId,
+                'type' => PaymentType::Payment,
                 'amount' => $normalizedAmount,
                 'payment_method' => $paymentMethod,
                 'reference_number' => filled($referenceNumber) ? trim($referenceNumber) : null,

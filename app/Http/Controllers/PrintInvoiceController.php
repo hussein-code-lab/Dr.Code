@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Invoice;
+use App\Services\Settings\ClinicSettingsService;
 use Illuminate\Support\Facades\Gate;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
@@ -10,7 +11,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PrintInvoiceController extends Controller
 {
-    public function __invoke(Invoice $invoice): Response
+    public function __invoke(Invoice $invoice, ClinicSettingsService $settingsService): Response
     {
         Gate::forUser(auth('admin')->user())->authorize('print', $invoice);
 
@@ -24,6 +25,7 @@ class PrintInvoiceController extends Controller
 
         $html = view('invoices.print', [
             'invoice' => $invoice,
+            'settings' => $settingsService->get(),
         ])->render();
 
         $mpdf = new Mpdf([

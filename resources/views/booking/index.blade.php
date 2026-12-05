@@ -1,6 +1,6 @@
 @extends('layouts.clinic')
 
-@section('title', 'عيادة د. كود | احجز موعدك أونلاين')
+@section('title', ($clinicSettings->clinic_name ?? 'عيادة د. كود') . ' | احجز موعدك أونلاين')
 
 @section('content')
     <section class="mb-8 overflow-hidden rounded-2xl bg-gradient-to-l from-teal-700 via-teal-600 to-emerald-600 p-6 text-white shadow-lg shadow-teal-900/10 sm:p-8 lg:p-10">
@@ -8,7 +8,7 @@
             <div class="lg:col-span-8">
                 <span class="inline-flex items-center gap-2 rounded-full bg-white/15 px-3.5 py-1 text-xs font-bold tracking-wide text-teal-50 backdrop-blur">
                     <span class="h-2 w-2 rounded-full bg-emerald-300"></span>
-                    حجز إلكتروني فوري ومباشر مع العيادة
+                    {{ $clinicSettings->doctor_name }} — {{ $clinicSettings->doctor_specialty }}
                 </span>
                 <h1 class="mt-4 text-2xl font-extrabold leading-snug sm:text-3xl lg:text-4xl">
                     احجز موعدك الطبي في دقائق واحصل على رقم دورك فوراً
@@ -27,7 +27,7 @@
                     <div class="mt-3 space-y-2 text-xs text-teal-50">
                         <p class="flex items-center justify-between">
                             <span>مواعيد العمل</span>
-                            <span class="font-bold">السبت – الخميس | 10 ص – 10 م</span>
+                            <span class="font-bold">{{ $workingHoursLabel }}</span>
                         </p>
                         <p class="flex items-center justify-between">
                             <span>تأكيد الحجز</span>

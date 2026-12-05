@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Models\Admin;
 use App\Models\WhatsappLog;
 use App\Policies\ActivityPolicy;
+use App\Policies\AdminPolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Spatie\Activitylog\Models\Activity;
@@ -26,6 +27,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Activity::class, ActivityPolicy::class);
+        Gate::policy(Admin::class, AdminPolicy::class);
 
         Gate::before(function (mixed $user, string $ability, array $arguments = []): ?bool {
             if (! $user instanceof Admin) {
@@ -40,6 +42,13 @@ class AppServiceProvider extends ServiceProvider
 
             if ($isReadOnlyLogTarget && in_array($ability, ['create', 'update', 'delete', 'deleteAny'], true)) {
                 return false;
+            }
+
+            $isAdminDeleteTarget = ($target === Admin::class || $target instanceof Admin)
+                && in_array($ability, ['delete', 'deleteAny'], true);
+
+            if ($isAdminDeleteTarget) {
+                return null;
             }
 
             if ($user->hasRole('super_admin')) {

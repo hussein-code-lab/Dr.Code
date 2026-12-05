@@ -3,6 +3,7 @@
 namespace App\Actions\Billing;
 
 use App\Enums\InvoiceStatus;
+use App\Enums\PaymentType;
 use App\Models\Admin;
 use App\Models\Invoice;
 use Illuminate\Support\Facades\DB;
@@ -70,7 +71,11 @@ final class CreateOrUpdateInvoiceAction
 
             $totalAmount = round(max(0, $subtotal - $discountAmount), 2);
             $paidAmount = $lockedInvoice
-                ? round((float) $lockedInvoice->payments()->sum('amount'), 2)
+                ? round(max(
+                    0.0,
+                    (float) $lockedInvoice->payments()->where('type', PaymentType::Payment)->sum('amount')
+                    - (float) $lockedInvoice->payments()->where('type', PaymentType::Refund)->sum('amount')
+                ), 2)
                 : 0.0;
 
             if ($paidAmount > $totalAmount) {

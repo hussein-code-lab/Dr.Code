@@ -3,14 +3,19 @@
 namespace App\Filament\Resources\Invoices\RelationManagers;
 
 use App\Actions\Billing\RecordPaymentAction;
+use App\Actions\Billing\RefundPaymentAction;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentType;
 use App\Models\Admin;
 use App\Models\Invoice;
+use App\Models\Payment;
+use Filament\Actions\Action;
 use Filament\Actions\CreateAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
 use Filament\Tables\Columns\TextColumn;
@@ -62,14 +67,18 @@ class PaymentsRelationManager extends RelationManager
             ->defaultSort('paid_at', 'desc')
             ->columns([
                 TextColumn::make('paid_at')
-                    ->label('تاريخ ووقت السداد')
+                    ->label('تاريخ ووقت الحركة')
                     ->dateTime('d/m/Y h:i A')
                     ->sortable(),
+
+                TextColumn::make('type')
+                    ->label('النوع')
+                    ->badge(),
 
                 TextColumn::make('amount')
                     ->label('المبلغ')
                     ->money('EGP')
-                    ->color('success')
+                    ->color(fn (Payment $record): string => $record->type === PaymentType::Refund ? 'danger' : 'success')
                     ->weight('bold'),
 
                 TextColumn::make('payment_method')
@@ -90,6 +99,60 @@ class PaymentsRelationManager extends RelationManager
                     ->placeholder('—'),
             ])
             ->headerActions([
+                Action::make('refund')
+                    ->label('استرداد مبلغ (مرتجع)')
+                    ->icon('heroicon-o-arrow-uturn-left')
+                    ->color('danger')
+                    ->visible(function (): bool {
+                        /** @var Invoice $invoice */
+                        $invoice = $this->getOwnerRecord();
+                        $user = auth('admin')->user();
+
+                        return (float) $invoice->paid_amount > 0
+                            && $user instanceof Admin
+                            && ($user->hasRole('super_admin') || $user->can('refund_payment'));
+                    })
+                    ->form([
+                        TextInput::make('amount')
+                            ->label('مبلغ الاسترداد')
+                            ->numeric()
+                            ->minValue(0.01)
+                            ->default(fn (): float => (float) $this->getOwnerRecord()->paid_amount)
+                            ->prefix('EGP')
+                            ->required(),
+
+                        Select::make('payment_method')
+                            ->label('طريقة الرد')
+                            ->options(PaymentMethod::class)
+                            ->default(PaymentMethod::Cash)
+                            ->required(),
+
+                        TextInput::make('reason')
+                            ->label('سبب المرتجع')
+                            ->required()
+                            ->maxLength(255),
+                    ])
+                    ->action(function (array $data): void {
+                        /** @var Invoice $invoice */
+                        $invoice = $this->getOwnerRecord();
+                        $method = $data['payment_method'] instanceof PaymentMethod
+                            ? $data['payment_method']
+                            : PaymentMethod::from($data['payment_method']);
+
+                        app(RefundPaymentAction::class)->execute(
+                            invoice: $invoice,
+                            amount: (float) $data['amount'],
+                            paymentMethod: $method,
+                            reason: (string) $data['reason'],
+                            processedBy: auth('admin')->id(),
+                        );
+
+                        Notification::make()
+                            ->title('تم تسجيل المرتجع بنجاح')
+                            ->warning()
+                            ->send();
+                    }),
+
                 CreateAction::make()
                     ->label('تسجيل دفعة جديدة')
                     ->visible(function (): bool {

@@ -11,6 +11,7 @@ use App\Http\Requests\StoreOnlineBookingRequest;
 use App\Models\Admin;
 use App\Models\Appointment;
 use App\Models\Patient;
+use App\Services\Settings\ClinicSettingsService;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,7 @@ use Illuminate\View\View;
 
 class OnlineBookingController extends Controller
 {
-    public function index(): View
+    public function index(ClinicSettingsService $settingsService): View
     {
         $todayBookedCount = Appointment::whereDate('appointment_date', today())
             ->whereNotIn('status', [AppointmentStatus::Cancelled, AppointmentStatus::NoShow])
@@ -30,6 +31,8 @@ class OnlineBookingController extends Controller
             'appointmentTypes' => AppointmentType::cases(),
             'genders' => Gender::cases(),
             'todayBookedCount' => $todayBookedCount,
+            'clinicSettings' => $settingsService->get(),
+            'workingHoursLabel' => $settingsService->workingHoursDisplay(),
         ]);
     }
 

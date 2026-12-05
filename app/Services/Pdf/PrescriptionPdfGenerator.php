@@ -3,11 +3,16 @@
 namespace App\Services\Pdf;
 
 use App\Models\Prescription;
+use App\Services\Settings\ClinicSettingsService;
 use Mpdf\Mpdf;
 use Mpdf\Output\Destination;
 
 final class PrescriptionPdfGenerator
 {
+    public function __construct(
+        public ClinicSettingsService $settingsService,
+    ) {}
+
     public function generate(Prescription $prescription): string
     {
         $prescription->loadMissing([
@@ -16,8 +21,11 @@ final class PrescriptionPdfGenerator
             'items',
         ]);
 
+        $settings = $this->settingsService->get();
+
         $html = view('prescriptions.print', [
             'prescription' => $prescription,
+            'settings' => $settings,
         ])->render();
 
         $mpdf = new Mpdf([

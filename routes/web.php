@@ -3,6 +3,7 @@
 use App\Http\Controllers\MedicalAttachmentController;
 use App\Http\Controllers\OnlineBookingController;
 use App\Http\Controllers\PrintCashShiftController;
+use App\Http\Controllers\PrintFinancialReportController;
 use App\Http\Controllers\PrintInvoiceController;
 use App\Http\Controllers\PrintPrescriptionController;
 use App\Http\Controllers\WaitingRoomController;
@@ -46,6 +47,10 @@ Route::get('/invoices/{invoice}/print', PrintInvoiceController::class)
 
 Route::get('/cash-shifts/{cashShift}/print', PrintCashShiftController::class)
     ->name('cash-shifts.print')
+    ->middleware(['auth:admin']);
+
+Route::get('/reports/financial/print', PrintFinancialReportController::class)
+    ->name('reports.financial.print')
     ->middleware(['auth:admin']);
 
 Route::get('/medical-attachments/{attachment}/view', [MedicalAttachmentController::class, 'view'])

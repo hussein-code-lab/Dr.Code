@@ -5,6 +5,7 @@ namespace App\Actions\Finance;
 use App\Enums\CashShiftStatus;
 use App\Enums\ExpensePaymentMethod;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentType;
 use App\Models\CashShift;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -36,7 +37,13 @@ final class CloseCashShiftAction
                 ]);
             }
 
-            $cashPayments = round((float) $lockedShift->payments()
+            $grossCashPayments = round((float) $lockedShift->payments()
+                ->where('type', PaymentType::Payment)
+                ->where('payment_method', PaymentMethod::Cash)
+                ->sum('amount'), 2);
+
+            $cashRefunds = round((float) $lockedShift->payments()
+                ->where('type', PaymentType::Refund)
                 ->where('payment_method', PaymentMethod::Cash)
                 ->sum('amount'), 2);
 
@@ -44,7 +51,10 @@ final class CloseCashShiftAction
                 ->where('payment_method', ExpensePaymentMethod::Cash)
                 ->sum('amount'), 2);
 
-            $expectedCash = round((float) $lockedShift->opening_balance + $cashPayments - $cashExpenses, 2);
+            $expectedCash = round(
+                (float) $lockedShift->opening_balance + $grossCashPayments - $cashRefunds - $cashExpenses,
+                2
+            );
             $difference = round($normalizedActualCash - $expectedCash, 2);
 
             $lockedShift->update([

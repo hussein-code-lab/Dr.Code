@@ -5,6 +5,7 @@ namespace App\Filament\Widgets;
 use App\Enums\AppointmentSource;
 use App\Enums\AppointmentStatus;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentType;
 use App\Models\Admin;
 use App\Models\Appointment;
 use App\Models\Expense;
@@ -25,15 +26,27 @@ class ClinicStatsOverview extends StatsOverviewWidget
         $stats = [];
 
         if ($canViewFinancial) {
-            $todayRevenue = (float) Payment::whereDate('paid_at', today())->sum('amount');
-
-            $todayCash = (float) Payment::whereDate('paid_at', today())
-                ->where('payment_method', PaymentMethod::Cash)
+            $todayGross = (float) Payment::whereDate('paid_at', today())
+                ->where('type', PaymentType::Payment)
                 ->sum('amount');
-
-            $todayElectronic = (float) Payment::whereDate('paid_at', today())
-                ->where('payment_method', '!=', PaymentMethod::Cash)
+            $todayRefunds = (float) Payment::whereDate('paid_at', today())
+                ->where('type', PaymentType::Refund)
                 ->sum('amount');
+            $todayRevenue = round($todayGross - $todayRefunds, 2);
+
+            $todayCash = round(
+                (float) Payment::whereDate('paid_at', today())
+                    ->where('type', PaymentType::Payment)
+                    ->where('payment_method', PaymentMethod::Cash)
+                    ->sum('amount')
+                - (float) Payment::whereDate('paid_at', today())
+                    ->where('type', PaymentType::Refund)
+                    ->where('payment_method', PaymentMethod::Cash)
+                    ->sum('amount'),
+                2
+            );
+
+            $todayElectronic = round($todayRevenue - $todayCash, 2);
 
             $todayExpenses = (float) Expense::whereDate('expense_date', today())->sum('amount');
 

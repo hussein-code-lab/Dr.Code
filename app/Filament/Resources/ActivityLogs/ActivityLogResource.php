@@ -178,6 +178,8 @@ class ActivityLogResource extends Resource
                         'prescription_template' => 'قوالب الروشتات',
                         'medical_attachment' => 'المرفقات الطبية',
                         'whatsapp_log' => 'رسائل واتساب',
+                        'admin' => 'حسابات الموظفين',
+                        'clinic_settings' => 'إعدادات العيادة',
                     ]),
 
                 SelectFilter::make('event')
@@ -242,6 +244,8 @@ class ActivityLogResource extends Resource
             'prescription_template' => 'قالب روشتة',
             'medical_attachment' => 'مرفق طبي',
             'whatsapp_log' => 'رسالة واتساب',
+            'admin' => 'حساب موظف',
+            'clinic_settings' => 'إعدادات العيادة',
             default => $logName ?? 'عام',
         };
     }

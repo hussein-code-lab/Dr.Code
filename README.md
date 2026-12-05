@@ -3,14 +3,14 @@
 # Dr.Code — Clinic Management, EMR & Patient Automation Platform
 ### نظام د. كود المتكامل لإدارة العيادات الطبية والملف الطبي الإلكتروني وأتمتة التواصل
 
-**د. كود (Dr.Code)** هو نظام متكامل لإدارة العيادات الطبية والمراكز العلاجية مصمّم خصيصاً للسوق المصري والعربي؛ يجمع بين بوابة الحجز الإلكتروني، إدارة الطابور وشاشة الانتظار الحية للتلفزيون، الصلاحيات الدقيقة وسجل المراجعة، الفوترة متعددة الخدمات وإغلاق الورديات، الملف الطبي الإلكتروني المتعمق (التنبيهات الحرجة، العلامات الحيوية، قوالب الروشتات، ومرفقات التحاليل الخاصة)، وأتمتة رسائل واتساب عبر **Meta Cloud API**.
+**د. كود (Dr.Code)** هو نظام متكامل **بنسخة مستقلة لعيادة طبيب واحد (Single-Clinic / Solo-Doctor Standalone)** مصمّم خصيصاً للسوق المصري والعربي؛ يجمع بين بوابة الحجز الإلكتروني، إدارة الطابور وشاشة الانتظار الحية للتلفزيون مع النداء الصوتي باللغة العربية، الصلاحيات الدقيقة وسجل المراجعة، الفوترة متعددة الخدمات وإغلاق الورديات، الملف الطبي الإلكتروني المتعمق (التنبيهات الحرجة، العلامات الحيوية، قوالب الروشتات، ومرفقات التحاليل الخاصة)، وأتمتة رسائل واتساب عبر **Meta Cloud API**.
 
 <p>
   <img src="https://img.shields.io/badge/PHP-8.4-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.4">
   <img src="https://img.shields.io/badge/Laravel-13.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 13">
   <img src="https://img.shields.io/badge/Filament-5.x-FDAE4B?style=for-the-badge&logo=filament&logoColor=black" alt="Filament 5">
   <img src="https://img.shields.io/badge/Tailwind_CSS-4.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 4">
-  <img src="https://img.shields.io/badge/Pest-5.x_(34_Tests)-7F52FF?style=for-the-badge&logo=pest&logoColor=white" alt="Pest 5">
+  <img src="https://img.shields.io/badge/Pest-5.x_(40_Tests)-7F52FF?style=for-the-badge&logo=pest&logoColor=white" alt="Pest 5">
   <img src="https://img.shields.io/badge/License-MIT-10B981?style=for-the-badge" alt="MIT License">
 </p>
 
@@ -22,7 +22,7 @@
 
 ## Overview
 
-**Dr.Code** is a full-stack Arabic RTL clinic management system built for real-world clinical operations in Egypt and the MENA region. It unifies front-desk reception, financial control, doctor EMR workflows, live waiting room displays, and automated WhatsApp patient communication into a single audited platform:
+**Dr.Code** is a full-stack Arabic RTL **single-clinic, solo-doctor standalone** management system built for real-world clinical operations in Egypt and the MENA region (deployed as an isolated instance per clinic, not a multi-tenant SaaS). It unifies front-desk reception, financial control, doctor EMR workflows, live waiting room displays, and automated WhatsApp patient communication into a single audited platform:
 
 1. **Patients** book appointments online in seconds, receive automatic WhatsApp confirmations and day-before reminders, print cryptographically signed booking tickets, track or cancel bookings online, follow their live queue number on the clinic's TV display, and receive their Cairo-styled Arabic PDF prescriptions via WhatsApp.
 2. **Receptionists** manage patients, daily queues, schedule capacity limits, multi-service billing with partial payments, petty cash expenses, and daily cash shift closings—while remaining strictly isolated from medical diagnoses, clinical alerts, prescriptions, and lab attachments.
@@ -38,12 +38,12 @@
 | **Runtime & Framework** | PHP `8.4`, Laravel `13.x`, MySQL `8.0+` |
 | **Admin Panel** | Filament `v5` using dedicated `auth:admin` guard (`App\Models\Admin`), Cairo Arabic RTL theme |
 | **Frontend** | Blade, Tailwind CSS `4`, Vite `8`, Web Audio API (TV display chime) |
-| **RBAC & Security** | `spatie/laravel-permission` (`^8.5`, `admin` guard) + 17 dedicated Laravel Policies |
+| **RBAC & Security** | `spatie/laravel-permission` (`^8.5`, `admin` guard) + 18 dedicated Laravel Policies |
 | **Audit Trail** | `spatie/laravel-activitylog` (`^5.1`, `logOnlyDirty`, `causer` bound to `admin` guard) |
 | **PDF Generation** | `carlos-meneses/laravel-mpdf` + `mPDF` with Arabic RTL Cairo templates (A5 Prescriptions, A5 Invoices, A4 Cash Shift Z-Reports) |
 | **WhatsApp Integration** | Meta WhatsApp Cloud API (`v21.0`) via queued jobs (`ShouldQueue`), `Http::withToken()->retry(3, ...)` |
 | **Private File Storage** | Laravel `local` disk (`storage/app/private/medical-attachments/{patient_id}/`) served only via authorized controllers |
-| **Testing & Style** | Pest `v5` (34 feature/unit tests, 279 assertions) + Laravel Pint |
+| **Testing & Style** | Pest `v5` (40 feature/unit tests, 361 assertions) + Laravel Pint |
 
 ### Architectural Principles
 
@@ -77,7 +77,7 @@
   - `OpenCashShiftAction` prevents concurrent open shifts per employee.
   - `CloseCashShiftAction` computes `expected_cash = opening_balance + cash_payments - cash_expenses`, records `actual_cash` and `difference` (shortage/overage), supports accountant verification, provides a live `CashShiftStatusWidget` on the dashboard, and prints an A4 Cairo RTL Z-Report PDF.
 - **Doctor Schedules, Exceptions & Capacity Limits:**
-  - Weekly `DoctorScheduleResource` (`day_of_week`, working hours, `max_bookings`, `slot_duration_minutes`) and `DoctorExceptionResource` (`holiday` or `custom_hours`).
+  - Weekly `DoctorScheduleResource` (`day_of_week`, working hours, `max_bookings`, `slot_duration_minutes`) and `DoctorExceptionResource` (`holiday` or `custom_hours`) operating primarily at the clinic (solo-doctor) level (`doctor_id = null`), with nullable `doctor_id` foreign keys prepared for future multi-doctor expansion.
   - `ValidateBookingAvailabilityAction` enforces holidays, off-days, and daily capacity across both online and reception booking, while allowing authorized emergency overrides (`is_emergency = true`).
 
 ### Phase 2 — Deep Clinical EMR & Doctor Speed
@@ -99,10 +99,10 @@
     1. **Instant Booking Confirmation** dispatched after transaction commit in `BookAppointmentAction`.
     2. **Scheduled Next-Day Reminders** via `php artisan appointments:send-reminders` (scheduled daily at `18:00` in `routes/console.php`, duplicate-safe).
     3. **Approaching Turn Alerts** (`NotifyUpcomingQueuePatientsAction`) automatically sent to the 2nd and 3rd waiting patients when the next patient is called.
-    4. **Signed PDF Prescription Delivery** (`SendPrescriptionWhatsAppAction`) generating an A5 Cairo PDF and sending a 7-day signed download link via Meta template document header.
+    4. **Signed PDF Prescription Delivery** (`SendPrescriptionWhatsAppAction`) generating an A5 Cairo PDF and sending a 7-day signed download link via Meta template document header (triggered via the **"إرسال الروشتة واتساب"** button in `EditConsultation`, or programmatically via `CompleteConsultationAction` when `WHATSAPP_AUTO_SEND_PRESCRIPTION=true`).
   - Read-only `WhatsappLogResource` with failed-message retry (`RetryWhatsappLogAction`) and a **"اختبار اتصال واتساب"** test modal (`SendTestWhatsAppMessageAction`).
 - **Live Waiting Room TV Display (`/waiting-room`):**
-  - Dark-mode Arabic RTL TV screen polling `GET /waiting-room/state` every 5 seconds with a gentle `Web Audio API` chime when the active queue number changes.
+  - Dark-mode Arabic RTL TV screen polling `GET /waiting-room/state` every 5 seconds with a `Web Audio API` chime followed by an **Arabic spoken voice announcement** (`Web Speech API` `speechSynthesis`) calling the queue number and patient name with gender-aware polite phrasing, plus a manual replay button.
   - **Strict Privacy:** Exposes only `queue_number`, shortened display name (e.g., `أحمد ا.`), emergency priority flag, waiting count, and clinic status (`open` / `break`)—never phone numbers, diagnoses, fees, or notes.
   - Protected by `WAITING_ROOM_TOKEN` (`?token=...` or `X-Waiting-Room-Token` header) or an authenticated admin with `manage_waiting_room`.
   - Dashboard `WaitingRoomControlWidget` and quick actions in `AppointmentsTable` for **"استدعاء المريض التالي"** (`CallNextPatientAction` prioritizing `is_emergency = true`), **"تسجيل غياب"** (`MarkPatientNoShowAction`), clinic break toggle, and opening the TV display.
@@ -225,13 +225,15 @@ Seeded automatically by `DatabaseSeeder` (Admin Panel URL: `/admin`):
 | **Receptionist (`receptionist`)** | موظف الاستقبال | `reception@admin.com` | `123456789` | Patients (basic), bookings, queue/TV, multi-service billing, cash shifts, expenses, WhatsApp logs (no EMR access) |
 | **Accountant (`accountant`)** | المحاسب المالي | `accountant@admin.com` | `123456789` | Financial oversight, invoices, payments, expenses, cash shift verification & Z-Reports (no EMR/WhatsApp access) |
 
-> **Security Note:** Change all seeded passwords immediately before deploying to production.
+> **Security & Architecture Notes:**
+> - Change all seeded passwords immediately before deploying to production.
+> - **Deployment Scope:** Dr.Code is architected as a **Single-Clinic / Solo-Doctor Standalone** application (one database per clinic), with in-panel staff management (`AdminResource`), centralized clinic settings & fees (`ManageClinicSettings`), payment refunds (`RefundPaymentAction`), follow-up scheduling (`ScheduleFollowUpAppointmentAction`), and periodic P&L reporting (`FinancialReportPage`).
 
 ---
 
 ## Quality & Testing
 
-The codebase is verified by **34 automated Pest tests (279 assertions)** covering every workflow, privacy boundary, financial formula, and API failure path:
+The codebase is verified by **40 automated Pest tests (361 assertions)** covering every workflow, privacy boundary, financial formula, and API failure path:
 
 ```bash
 # Run the complete test suite

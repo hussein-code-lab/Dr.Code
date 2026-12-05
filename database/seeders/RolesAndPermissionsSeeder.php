@@ -95,6 +95,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'create_payment',
             'update_payment',
             'delete_payment',
+            'refund_payment',
 
             // Cash Shifts
             'view_any_cash_shift',
@@ -254,6 +255,7 @@ class RolesAndPermissionsSeeder extends Seeder
             'print_invoice',
             'view_any_payment',
             'view_payment',
+            'refund_payment',
             'view_any_cash_shift',
             'view_cash_shift',
             'verify_cash_shift',

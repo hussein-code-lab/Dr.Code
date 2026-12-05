@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\CashShiftStatus;
 use App\Enums\ExpensePaymentMethod;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentType;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -83,16 +84,35 @@ class CashShift extends Model
 
     public function cashPaymentsTotal(): float
     {
+        $gross = (float) $this->payments()
+            ->where('type', PaymentType::Payment)
+            ->where('payment_method', PaymentMethod::Cash)
+            ->sum('amount');
+
+        return round($gross - $this->cashRefundsTotal(), 2);
+    }
+
+    public function cashRefundsTotal(): float
+    {
         return (float) $this->payments()
+            ->where('type', PaymentType::Refund)
             ->where('payment_method', PaymentMethod::Cash)
             ->sum('amount');
     }
 
     public function nonCashPaymentsTotal(): float
     {
-        return (float) $this->payments()
+        $gross = (float) $this->payments()
+            ->where('type', PaymentType::Payment)
             ->where('payment_method', '!=', PaymentMethod::Cash)
             ->sum('amount');
+
+        $refunds = (float) $this->payments()
+            ->where('type', PaymentType::Refund)
+            ->where('payment_method', '!=', PaymentMethod::Cash)
+            ->sum('amount');
+
+        return round($gross - $refunds, 2);
     }
 
     public function cashExpensesTotal(): float

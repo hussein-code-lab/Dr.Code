@@ -137,15 +137,31 @@
 <body>
 
     <!-- الهيدر المخصص لـ mPDF -->
+    @php
+        $clinicSettings = $settings ?? app(\App\Services\Settings\ClinicSettingsService::class)->get();
+        $logoFullPath = $clinicSettings->logo_path
+            ? \Illuminate\Support\Facades\Storage::disk('public')->path($clinicSettings->logo_path)
+            : null;
+        $hasLogo = $logoFullPath && file_exists($logoFullPath);
+    @endphp
     <htmlpageheader name="page-header">
         <table class="header-table">
             <tr>
+                @if ($hasLogo)
+                    <td style="width: 55px; vertical-align: middle;">
+                        <img src="{{ $logoFullPath }}" alt="logo" style="max-height: 45px; max-width: 50px;">
+                    </td>
+                @endif
                 <td style="text-align: right;">
-                    <div class="doctor-name">عيادة دكتور / ........................</div>
-                    <div class="doctor-spec">أخصائي الطب والجراحة العامة</div>
+                    <div class="doctor-name">{{ $clinicSettings->doctor_name }}</div>
+                    <div class="doctor-spec">{{ $clinicSettings->doctor_specialty }}</div>
+                    @if ($clinicSettings->doctor_qualifications)
+                        <div style="font-size: 8pt; color: #64748b;">{{ $clinicSettings->doctor_qualifications }}</div>
+                    @endif
                 </td>
                 <td style="text-align: left; vertical-align: bottom; font-size: 9pt; color: #64748b;">
-                    تاريخ الكشف: {{ $prescription->created_at->format('Y/m/d') }}
+                    <div style="font-weight: bold; color: #0f766e;">{{ $clinicSettings->clinic_name }}</div>
+                    <div>تاريخ الكشف: {{ $prescription->created_at->format('Y/m/d') }}</div>
                 </td>
             </tr>
         </table>
@@ -154,7 +170,13 @@
     <!-- الفوتر المخصص لـ mPDF -->
     <htmlpagefooter name="page-footer">
         <div class="footer-table">
-            مع تمنياتنا لكم بالشفاء العاجل | العنوان: ...................... | هاتف: ......................
+            مع تمنياتنا لكم بالشفاء العاجل
+            @if ($clinicSettings->address)
+                | العنوان: {{ $clinicSettings->address }}
+            @endif
+            @if ($clinicSettings->phone)
+                | هاتف: {{ $clinicSettings->phone }}
+            @endif
         </div>
     </htmlpagefooter>
 

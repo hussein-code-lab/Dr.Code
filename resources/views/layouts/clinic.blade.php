@@ -1,10 +1,13 @@
+@php
+    $sharedClinicSettings = $clinicSettings ?? app(\App\Services\Settings\ClinicSettingsService::class)->get();
+@endphp
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>@yield('title', 'عيادة د. كود | حجز المواعيد')</title>
+    <title>@yield('title', ($sharedClinicSettings->clinic_name ?? 'عيادة د. كود') . ' | حجز المواعيد')</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -26,7 +29,7 @@
                     </svg>
                 </span>
                 <div>
-                    <p class="text-base font-extrabold leading-tight text-slate-900">عيادة د. كود</p>
+                    <p class="text-base font-extrabold leading-tight text-slate-900">{{ $sharedClinicSettings->clinic_name }}</p>
                     <p class="text-xs font-medium text-teal-700">بوابة حجز المواعيد الإلكترونية</p>
                 </div>
             </a>
@@ -75,7 +78,7 @@
     <footer class="no-print mt-12 border-t border-slate-200 bg-white">
         <div
             class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
-            <p>&copy; {{ now()->year }} عيادة د. كود — جميع الحقوق محفوظة.</p>
+            <p>&copy; {{ now()->year }} {{ $sharedClinicSettings->clinic_name }} — جميع الحقوق محفوظة.</p>
             <p>الحجوزات الإلكترونية تصل مباشرةً إلى مكتب الاستقبال والإدارة.</p>
         </div>
     </footer>

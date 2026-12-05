@@ -86,7 +86,7 @@ class ConsultationForm
                             ->icon('heroicon-m-heart')
                             ->schema([
                                 Section::make('العلامات الحيوية (Vitals)')
-                                    ->columns(4)
+                                    ->columns(3)
                                     ->collapsible()
                                     ->schema([
                                         TextInput::make('vitals.blood_pressure')
@@ -101,12 +101,24 @@ class ConsultationForm
                                         TextInput::make('vitals.temperature')
                                             ->label('الحرارة (°C)')
                                             ->numeric()
+                                            ->step(0.1)
                                             ->placeholder('37.0'),
 
                                         TextInput::make('vitals.weight')
                                             ->label('الوزن (kg)')
                                             ->numeric()
+                                            ->step(0.1)
                                             ->placeholder('70'),
+
+                                        TextInput::make('vitals.blood_sugar')
+                                            ->label('سكر الدم (mg/dL)')
+                                            ->numeric()
+                                            ->placeholder('110'),
+
+                                        TextInput::make('vitals.oxygen_saturation')
+                                            ->label('نسبة الأكسجين SpO2 (%)')
+                                            ->numeric()
+                                            ->placeholder('98'),
                                     ]),
 
                                 Textarea::make('chief_complaint')

@@ -121,11 +121,30 @@
 </head>
 
 <body>
+    @php
+        $clinicSettings = $settings ?? app(\App\Services\Settings\ClinicSettingsService::class)->get();
+        $logoFullPath = $clinicSettings->logo_path
+            ? \Illuminate\Support\Facades\Storage::disk('public')->path($clinicSettings->logo_path)
+            : null;
+        $hasLogo = $logoFullPath && file_exists($logoFullPath);
+    @endphp
     <table class="header-table">
         <tr>
+            @if ($hasLogo)
+                <td style="width: 55px; vertical-align: middle;">
+                    <img src="{{ $logoFullPath }}" alt="logo" style="max-height: 45px; max-width: 50px;">
+                </td>
+            @endif
             <td>
-                <div class="clinic-name">عيادة د. كود الطبية</div>
+                <div class="clinic-name">{{ $clinicSettings->clinic_name }}</div>
                 <div class="doc-title">فاتورة خدمات طبية / إيصال سداد</div>
+                @if ($clinicSettings->phone || $clinicSettings->address)
+                    <div style="font-size: 8pt; color: #64748b;">
+                        {{ $clinicSettings->address }}
+                        @if ($clinicSettings->address && $clinicSettings->phone) — @endif
+                        @if ($clinicSettings->phone) هاتف: {{ $clinicSettings->phone }} @endif
+                    </div>
+                @endif
             </td>
             <td style="text-align: left; font-size: 9pt; color: #475569;">
                 <div><strong>رقم الفاتورة:</strong> {{ $invoice->invoice_number }}</div>
@@ -223,9 +242,13 @@
                 @foreach ($invoice->payments as $payment)
                     <tr>
                         <td>{{ $payment->paid_at?->format('Y/m/d H:i') }}</td>
-                        <td>{{ $payment->payment_method?->getLabel() }}</td>
-                        <td>{{ $payment->reference_number ?? '—' }}</td>
-                        <td>{{ number_format((float) $payment->amount, 2) }} ج.م</td>
+                        <td>
+                            {{ $payment->type?->getLabel() ?? 'تحصيل' }} — {{ $payment->payment_method?->getLabel() }}
+                        </td>
+                        <td>{{ $payment->reference_number ?? ($payment->reason ?? '—') }}</td>
+                        <td style="color: {{ $payment->type === \App\Enums\PaymentType::Refund ? '#dc2626' : '#059669' }};">
+                            {{ $payment->type === \App\Enums\PaymentType::Refund ? '-' : '' }}{{ number_format((float) $payment->amount, 2) }} ج.م
+                        </td>
                     </tr>
                 @endforeach
             </tbody>
@@ -233,7 +256,7 @@
     @endif
 
     <div class="footer">
-        شكراً لثقتكم في عيادة د. كود — نتمنى لكم دوام الصحة والعافية
+        شكراً لثقتكم في {{ $clinicSettings->clinic_name }} — نتمنى لكم دوام الصحة والعافية
     </div>
 </body>
 

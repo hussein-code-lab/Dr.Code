@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\ExpensePaymentMethod;
 use App\Enums\PaymentMethod;
+use App\Enums\PaymentType;
 use App\Models\CashShift;
 use Illuminate\Support\Facades\Gate;
 use Mpdf\Mpdf;
@@ -24,12 +25,20 @@ class PrintCashShiftController extends Controller
         ]);
 
         $paymentsByMethod = collect(PaymentMethod::cases())->mapWithKeys(function (PaymentMethod $method) use ($cashShift): array {
+            $gross = (float) $cashShift->payments
+                ->where('type', PaymentType::Payment)
+                ->where('payment_method', $method)
+                ->sum('amount');
+
+            $refunds = (float) $cashShift->payments
+                ->where('type', PaymentType::Refund)
+                ->where('payment_method', $method)
+                ->sum('amount');
+
             return [
                 $method->value => [
                     'label' => $method->getLabel(),
-                    'total' => (float) $cashShift->payments
-                        ->where('payment_method', $method)
-                        ->sum('amount'),
+                    'total' => round($gross - $refunds, 2),
                     'count' => $cashShift->payments
                         ->where('payment_method', $method)
                         ->count(),
@@ -48,7 +57,11 @@ class PrintCashShiftController extends Controller
         $html = view('cash-shifts.print', [
             'shift' => $cashShift,
             'paymentsByMethod' => $paymentsByMethod,
-            'totalPayments' => (float) $cashShift->payments->sum('amount'),
+            'totalPayments' => round(
+                (float) $cashShift->payments->where('type', PaymentType::Payment)->sum('amount')
+                - (float) $cashShift->payments->where('type', PaymentType::Refund)->sum('amount'),
+                2
+            ),
             'cashExpensesTotal' => $cashExpensesTotal,
             'transferExpensesTotal' => $transferExpensesTotal,
         ])->render();

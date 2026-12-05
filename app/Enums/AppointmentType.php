@@ -2,6 +2,7 @@
 
 namespace App\Enums;
 
+use App\Services\Settings\ClinicSettingsService;
 use Filament\Support\Contracts\HasColor;
 use Filament\Support\Contracts\HasLabel;
 
@@ -31,11 +32,7 @@ enum AppointmentType: string implements HasColor, HasLabel
 
     public function defaultFee(): float
     {
-        return match ($this) {
-            self::Examination => 300.00,
-            self::FollowUp => 150.00,
-            self::Consultation => 200.00,
-        };
+        return app(ClinicSettingsService::class)->feeForType($this);
     }
 
     public function getDescription(): string
