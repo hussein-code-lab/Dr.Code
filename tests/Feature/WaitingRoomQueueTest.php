@@ -161,7 +161,8 @@ it('protects waiting room display and state endpoint with WAITING_ROOM_TOKEN and
     $jsonResponse = $this->getJson(route('waiting-room.state', ['token' => 'secret-clinic-tv-token']))
         ->assertSuccessful()
         ->assertJsonPath('current_patient.queue_number', 7)
-        ->assertJsonPath('current_patient.display_name', 'أحمد ا.');
+        ->assertJsonPath('current_patient.display_name', 'أحمد ا.')
+        ->assertJsonPath('current_patient.announcement_text', 'تفضل بالدخول إلى غرفة الكشف، الدور رقم 7، أحمد محمود');
 
     $rawJson = $jsonResponse->getContent();
 

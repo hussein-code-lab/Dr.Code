@@ -317,14 +317,36 @@
     </main>
 
     <footer class="footer-ticker">
-        <span>يرجى متابعة رقم دورك والتوجه لغرفة الكشف فور سماع نغمة النداء — نتمنى لكم دوام الصحة والعافية.</span>
-        <button type="button" id="toggle-sound" class="sound-btn">🔊 التنبيه الصوتي مفعّل</button>
+        <span>يرجى متابعة رقم دورك والتوجه لغرفة الكشف فور سماع النداء الصوتي — نتمنى لكم دوام الصحة والعافية.</span>
+        <div style="display: flex; align-items: center; gap: 0.65rem;">
+            <button type="button" id="replay-call" class="sound-btn">📢 إعادة النداء الآن</button>
+            <button type="button" id="toggle-sound" class="sound-btn">🔊 النداء الصوتي مفعّل</button>
+        </div>
     </footer>
 
     <script>
         const stateEndpoint = @json(route('waiting-room.state', array_filter(['token' => $token ?: null, 'doctor_id' => $doctorId])));
         let lastQueueNumber = @json($initialState['current_patient']['queue_number'] ?? null);
+        let currentAnnouncementText = @json($initialState['current_patient']['announcement_text'] ?? null);
         let soundEnabled = true;
+        let preferredArabicVoice = null;
+
+        function loadArabicVoice() {
+            if (!('speechSynthesis' in window)) return;
+            const voices = window.speechSynthesis.getVoices();
+            if (!voices || voices.length === 0) return;
+
+            preferredArabicVoice =
+                voices.find((v) => v.lang && v.lang.toLowerCase() === 'ar-eg') ||
+                voices.find((v) => v.lang && v.lang.toLowerCase() === 'ar-sa') ||
+                voices.find((v) => v.lang && v.lang.toLowerCase().startsWith('ar')) ||
+                null;
+        }
+
+        if ('speechSynthesis' in window) {
+            loadArabicVoice();
+            window.speechSynthesis.onvoiceschanged = loadArabicVoice;
+        }
 
         function playChime() {
             if (!soundEnabled) return;
@@ -351,6 +373,33 @@
             }
         }
 
+        function speakArabicAnnouncement(text) {
+            if (!soundEnabled || !text || !('speechSynthesis' in window)) return;
+            try {
+                loadArabicVoice();
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = preferredArabicVoice ? preferredArabicVoice.lang : 'ar-EG';
+                if (preferredArabicVoice) {
+                    utterance.voice = preferredArabicVoice;
+                }
+                utterance.rate = 0.92;
+                utterance.pitch = 1.0;
+                utterance.volume = 1.0;
+                window.speechSynthesis.speak(utterance);
+            } catch (e) {
+                // Ignore speech synthesis errors on unsupported devices
+            }
+        }
+
+        function announcePatient(text) {
+            if (!soundEnabled) return;
+            playChime();
+            if (text) {
+                setTimeout(() => speakArabicAnnouncement(text), 550);
+            }
+        }
+
         function escapeHtml(text) {
             const div = document.createElement('div');
             div.textContent = text;
@@ -371,6 +420,7 @@
             statusPill.className = 'status-pill ' + (data.clinic_status === 'break' ? 'status-break' : 'status-open');
 
             const newQueueNumber = data.current_patient ? data.current_patient.queue_number : null;
+            currentAnnouncementText = data.current_patient ? data.current_patient.announcement_text : null;
 
             if (data.current_patient) {
                 currentNumEl.textContent = '#' + data.current_patient.queue_number;
@@ -387,7 +437,7 @@
             if (newQueueNumber !== null && newQueueNumber !== lastQueueNumber) {
                 currentNumEl.classList.add('pulse');
                 setTimeout(() => currentNumEl.classList.remove('pulse'), 600);
-                playChime();
+                announcePatient(currentAnnouncementText);
             }
             lastQueueNumber = newQueueNumber;
 
@@ -433,8 +483,16 @@
 
         document.getElementById('toggle-sound').addEventListener('click', function () {
             soundEnabled = !soundEnabled;
-            this.textContent = soundEnabled ? '🔊 التنبيه الصوتي مفعّل' : '🔇 التنبيه الصوتي مكتوم';
-            if (soundEnabled) playChime();
+            this.textContent = soundEnabled ? '🔊 النداء الصوتي مفعّل' : '🔇 النداء الصوتي مكتوم';
+            if (soundEnabled) {
+                announcePatient(currentAnnouncementText || 'تم تفعيل النداء الصوتي لشاشة الانتظار');
+            } else if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+            }
+        });
+
+        document.getElementById('replay-call').addEventListener('click', function () {
+            announcePatient(currentAnnouncementText || 'لا توجد حالة داخل غرفة الكشف حالياً');
         });
 
         updateClock();
