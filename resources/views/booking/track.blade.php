@@ -1,6 +1,6 @@
 @extends('layouts.clinic')
 
-@section('title', 'متابعة الحجز | عيادة د. كود')
+@section('title', 'متابعة الحجز | ' . (app(\App\Services\Settings\ClinicSettingsService::class)->get()->clinic_name ?? 'عيادة د. كود'))
 
 @section('content')
     <div class="mx-auto max-w-3xl">
@@ -8,10 +8,13 @@
             <h1 class="text-2xl font-extrabold text-slate-900">متابعة حالة الحجز</h1>
             <p class="mt-1 text-sm text-slate-500">أدخل رقم الهاتف أو كود المريض (مثل PAT-2026-0001) لعرض مواعيدك وحالتها.</p>
 
-            <form method="GET" action="{{ route('appointments.track') }}" class="mt-5 flex flex-col gap-3 sm:flex-row">
+            <form method="GET" action="{{ route('appointments.track') }}" role="search" aria-label="البحث عن الحجوزات" class="mt-5 flex flex-col gap-3 sm:flex-row">
+                <label for="track-query" class="sr-only">رقم الهاتف أو كود المريض</label>
                 <input
+                    id="track-query"
                     type="text"
                     name="query"
+                    autocomplete="tel"
                     value="{{ $query }}"
                     placeholder="رقم الهاتف أو كود المريض..."
                     required

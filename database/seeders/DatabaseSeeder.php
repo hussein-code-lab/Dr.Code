@@ -69,5 +69,9 @@ class DatabaseSeeder extends Seeder
             ]
         );
         $accountant->syncRoles(['accountant']);
+
+        $this->call([
+            DemoClinicSeeder::class,
+        ]);
     }
 }

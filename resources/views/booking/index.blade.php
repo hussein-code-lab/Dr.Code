@@ -299,7 +299,7 @@
                     </div>
 
                     @if ($errors->any())
-                        <div class="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+                        <div role="alert" aria-live="assertive" class="mb-6 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
                             <p class="font-bold">يرجى مراجعة البيانات التالية:</p>
                             <ul class="mt-2 list-inside list-disc space-y-1">
                                 @foreach ($errors->all() as $error)
@@ -312,16 +312,16 @@
                     <form method="POST" action="{{ route('appointments.book') }}" class="space-y-6">
                         @csrf
 
-                        <div>
-                            <label class="mb-3 block text-sm font-bold text-slate-800">
-                                اختر نوع الكشف <span class="text-rose-500">*</span>
-                            </label>
+                        <fieldset>
+                            <legend class="mb-3 block text-sm font-bold text-slate-800">
+                                اختر نوع الكشف <span class="text-rose-500" aria-hidden="true">*</span>
+                            </legend>
                             <div class="grid gap-3 sm:grid-cols-3">
                                 @foreach ($appointmentTypes as $type)
                                     @php
                                         $isSelected = old('type', \App\Enums\AppointmentType::Examination->value) === $type->value;
                                     @endphp
-                                    <label class="relative flex cursor-pointer flex-col justify-between rounded-2xl border p-4 transition {{ $isSelected ? 'border-teal-600 bg-teal-50/60 ring-2 ring-teal-600/20' : 'border-slate-200 bg-white hover:border-teal-300' }}">
+                                    <label class="relative flex cursor-pointer flex-col justify-between rounded-2xl border p-4 transition focus-within:ring-2 focus-within:ring-teal-500 {{ $isSelected ? 'border-teal-600 bg-teal-50/60 ring-2 ring-teal-600/20' : 'border-slate-200 bg-white hover:border-teal-300' }}">
                                         <input
                                             type="radio"
                                             name="type"
@@ -337,12 +337,12 @@
                                                     {{ number_format($type->defaultFee(), 0) }} ج.م
                                                 </span>
                                             </div>
-                                            <p class="mt-2 text-xs leading-relaxed text-slate-500">{{ $type->getDescription() }}</p>
+                                            <p class="mt-2 text-xs leading-relaxed text-slate-600">{{ $type->getDescription() }}</p>
                                         </div>
                                     </label>
                                 @endforeach
                             </div>
-                        </div>
+                        </fieldset>
 
                         <div class="grid gap-5 sm:grid-cols-2">
                             <div>
@@ -353,8 +353,10 @@
                                     id="name"
                                     name="name"
                                     type="text"
+                                    autocomplete="name"
                                     value="{{ old('name') }}"
                                     placeholder="مثال: أحمد محمد علي"
+                                    aria-invalid="{{ $errors->has('name') ? 'true' : 'false' }}"
                                     required
                                     class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 shadow-2xs transition focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                                 >
@@ -369,11 +371,15 @@
                                     name="phone"
                                     type="tel"
                                     dir="ltr"
+                                    autocomplete="tel"
+                                    aria-describedby="phone-help"
+                                    aria-invalid="{{ $errors->has('phone') ? 'true' : 'false' }}"
                                     value="{{ old('phone') }}"
                                     placeholder="01012345678"
                                     required
                                     class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-right text-sm text-slate-900 shadow-2xs transition focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                                 >
+                                <p id="phone-help" class="mt-1 text-xs text-slate-500">يُستخدم لإرسال تأكيد الحجز ومتابعة رقم دورك.</p>
                             </div>
 
                             <div>
@@ -403,6 +409,7 @@
                                     id="birth_date"
                                     name="birth_date"
                                     type="date"
+                                    autocomplete="bday"
                                     max="{{ today()->toDateString() }}"
                                     value="{{ old('birth_date') }}"
                                     class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 shadow-2xs transition focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
@@ -418,12 +425,15 @@
                                 id="appointment_date"
                                 name="appointment_date"
                                 type="date"
+                                aria-describedby="appointment-date-help"
+                                aria-invalid="{{ $errors->has('appointment_date') ? 'true' : 'false' }}"
                                 min="{{ today()->toDateString() }}"
                                 max="{{ today()->addDays(60)->toDateString() }}"
                                 value="{{ old('appointment_date', today()->toDateString()) }}"
                                 required
                                 class="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 shadow-2xs transition focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20 sm:max-w-xs"
                             >
+                            <p id="appointment-date-help" class="mt-1 text-xs text-slate-500">مواعيد العمل المتاحة: {{ $workingHoursLabel }}</p>
                         </div>
 
                         <div>

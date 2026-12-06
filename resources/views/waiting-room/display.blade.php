@@ -18,7 +18,7 @@
             --accent-amber: #f59e0b;
             --accent-rose: #f43f5e;
             --text-main: #f8fafc;
-            --text-muted: #94a3b8;
+            --text-muted: #cbd5e1;
         }
 
         * {
@@ -265,8 +265,8 @@
         </div>
     </header>
 
-    <main class="main-grid">
-        <section class="panel now-serving-panel">
+    <main class="main-grid" role="main">
+        <section class="panel now-serving-panel" role="region" aria-label="الدور الحالي داخل غرفة الكشف" aria-live="polite" aria-atomic="true">
             <div class="section-heading">جاري الكشف الآن — غرفة الطبيب</div>
             <div class="queue-hero" id="current-queue-number">
                 {{ $initialState['current_patient'] ? '#' . $initialState['current_patient']['queue_number'] : '—' }}
@@ -281,7 +281,7 @@
             </div>
         </section>
 
-        <section class="panel">
+        <section class="panel" role="region" aria-label="قائمة القادمين في الدور" aria-live="polite">
             <div>
                 <div class="section-heading">القادمون في الدور (صالة الانتظار)</div>
                 <div class="queue-list" id="next-patients-list">
@@ -319,8 +319,8 @@
     <footer class="footer-ticker">
         <span>يرجى متابعة رقم دورك والتوجه لغرفة الكشف فور سماع النداء الصوتي — نتمنى لكم دوام الصحة والعافية.</span>
         <div style="display: flex; align-items: center; gap: 0.65rem;">
-            <button type="button" id="replay-call" class="sound-btn">📢 إعادة النداء الآن</button>
-            <button type="button" id="toggle-sound" class="sound-btn">🔊 النداء الصوتي مفعّل</button>
+            <button type="button" id="replay-call" class="sound-btn" aria-label="إعادة النداء الصوتي للمريض الحالي">📢 إعادة النداء الآن</button>
+            <button type="button" id="toggle-sound" class="sound-btn" aria-label="تفعيل أو كتم النداء الصوتي" aria-pressed="true">🔊 النداء الصوتي مفعّل</button>
         </div>
     </footer>
 
@@ -483,6 +483,7 @@
 
         document.getElementById('toggle-sound').addEventListener('click', function () {
             soundEnabled = !soundEnabled;
+            this.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
             this.textContent = soundEnabled ? '🔊 النداء الصوتي مفعّل' : '🔇 النداء الصوتي مكتوم';
             if (soundEnabled) {
                 announcePatient(currentAnnouncementText || 'تم تفعيل النداء الصوتي لشاشة الانتظار');

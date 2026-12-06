@@ -1,11 +1,11 @@
 @extends('layouts.clinic')
 
-@section('title', 'تأكيد الحجز | عيادة د. كود')
+@section('title', 'تأكيد الحجز | ' . (app(\App\Services\Settings\ClinicSettingsService::class)->get()->clinic_name ?? 'عيادة د. كود'))
 
 @section('content')
     <div class="mx-auto max-w-2xl">
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div class="bg-gradient-to-l from-teal-700 to-emerald-600 px-6 py-8 text-center text-white">
+            <div role="status" aria-live="polite" class="bg-gradient-to-l from-teal-700 to-emerald-600 px-6 py-8 text-center text-white">
                 <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-white/20 backdrop-blur">
                     <svg class="h-8 w-8 text-white" fill="none" viewBox="0 0 24 24" stroke-width="2.2" stroke="currentColor">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" />
