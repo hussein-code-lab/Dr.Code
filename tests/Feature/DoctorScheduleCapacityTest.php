@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\BookAppointmentAction;
+use App\Actions\UpdateAppointmentAction;
 use App\Enums\AppointmentSource;
 use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
@@ -158,4 +159,41 @@ it('applies custom_hours exception capacity override for a specific date', funct
 
     expect(fn () => $bookAction->execute($p2->id, $targetDate, AppointmentType::Examination, 300))
         ->toThrow(ValidationException::class);
+});
+
+it('reassigns queue number automatically without duplicate key error when rescheduling an appointment to another date', function (): void {
+    $dateA = Carbon::parse('next sunday')->toDateString();
+    $dateB = Carbon::parse('next monday')->toDateString();
+
+    $p1 = Patient::create(['name' => 'مريض أ', 'phone' => '01210000001', 'gender' => Gender::Male]);
+    $p2 = Patient::create(['name' => 'مريض ب', 'phone' => '01210000002', 'gender' => Gender::Female]);
+
+    $bookAction = app(BookAppointmentAction::class);
+    $updateAction = app(UpdateAppointmentAction::class);
+
+    // Queue #1 on dateA and Queue #1 on dateB
+    $appointmentA = $bookAction->execute($p1->id, $dateA, AppointmentType::Examination, 300);
+    $appointmentB = $bookAction->execute($p2->id, $dateB, AppointmentType::Examination, 300);
+
+    expect($appointmentA->queue_number)->toBe(1)
+        ->and($appointmentB->queue_number)->toBe(1);
+
+    // Reschedule appointmentA from dateA to dateB -> must become Queue #2 on dateB without SQL duplicate error
+    $rescheduled = $updateAction->execute($appointmentA, [
+        'appointment_date' => $dateB,
+        'notes' => 'تم ترحيل الموعد لليوم التالي',
+    ]);
+
+    expect($rescheduled->appointment_date->toDateString())->toBe($dateB)
+        ->and($rescheduled->queue_number)->toBe(2)
+        ->and($rescheduled->notes)->toBe('تم ترحيل الموعد لليوم التالي');
+
+    // Editing notes on the same date keeps queue_number unchanged
+    $sameDayUpdate = $updateAction->execute($rescheduled, [
+        'appointment_date' => $dateB,
+        'notes' => 'تحديث ملاحظة فقط',
+    ]);
+
+    expect($sameDayUpdate->queue_number)->toBe(2)
+        ->and($sameDayUpdate->notes)->toBe('تحديث ملاحظة فقط');
 });
