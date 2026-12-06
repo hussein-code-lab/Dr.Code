@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\CreateOnlineBookingAction;
+use App\Actions\Scheduling\ValidateBookingAvailabilityAction;
 use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
 use App\Enums\Gender;
@@ -10,7 +11,9 @@ use App\Filament\Resources\Appointments\AppointmentResource;
 use App\Http\Requests\StoreOnlineBookingRequest;
 use App\Models\Admin;
 use App\Models\Appointment;
+use App\Models\DoctorSchedule;
 use App\Models\Patient;
+use App\Models\Service;
 use App\Services\Settings\ClinicSettingsService;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -21,18 +24,34 @@ use Illuminate\View\View;
 
 class OnlineBookingController extends Controller
 {
-    public function index(ClinicSettingsService $settingsService): View
-    {
+    public function index(
+        ClinicSettingsService $settingsService,
+        ValidateBookingAvailabilityAction $availabilityAction,
+    ): View {
         $todayBookedCount = Appointment::whereDate('appointment_date', today())
             ->whereNotIn('status', [AppointmentStatus::Cancelled, AppointmentStatus::NoShow])
             ->count();
+
+        $services = Service::query()
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->limit(6)
+            ->get();
+
+        $weeklySchedules = DoctorSchedule::query()
+            ->whereNull('doctor_id')
+            ->orderBy('day_of_week')
+            ->get();
 
         return view('booking.index', [
             'appointmentTypes' => AppointmentType::cases(),
             'genders' => Gender::cases(),
             'todayBookedCount' => $todayBookedCount,
+            'todayCapacity' => $availabilityAction->getDayCapacitySummary(today()),
             'clinicSettings' => $settingsService->get(),
             'workingHoursLabel' => $settingsService->workingHoursDisplay(),
+            'services' => $services,
+            'weeklySchedules' => $weeklySchedules,
         ]);
     }
 

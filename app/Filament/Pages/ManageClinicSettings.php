@@ -6,6 +6,7 @@ use App\Models\Admin;
 use App\Services\Settings\ClinicSettingsService;
 use BackedEnum;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -24,7 +25,7 @@ class ManageClinicSettings extends Page implements HasSchemas
 
     protected static ?string $navigationLabel = 'إعدادات العيادة والأسعار';
 
-    protected static ?string $title = 'إعدادات العيادة والطبيب والأسعار';
+    protected static ?string $title = 'إعدادات العيادة والطبيب والصفحة التعريفية';
 
     protected static string|UnitEnum|null $navigationGroup = 'إعدادات العيادة';
 
@@ -51,9 +52,13 @@ class ManageClinicSettings extends Page implements HasSchemas
             'doctor_name' => $settings->doctor_name,
             'doctor_specialty' => $settings->doctor_specialty,
             'doctor_qualifications' => $settings->doctor_qualifications,
+            'doctor_bio' => $settings->doctor_bio,
+            'years_of_experience' => $settings->years_of_experience,
             'phone' => $settings->phone,
             'address' => $settings->address,
+            'map_url' => $settings->map_url,
             'logo_path' => $settings->logo_path,
+            'doctor_photo_path' => $settings->doctor_photo_path,
             'consultation_fee' => (float) $settings->consultation_fee,
             'follow_up_fee' => (float) $settings->follow_up_fee,
             'urgent_consultation_fee' => (float) $settings->urgent_consultation_fee,
@@ -66,7 +71,7 @@ class ManageClinicSettings extends Page implements HasSchemas
         return $schema
             ->statePath('data')
             ->components([
-                Section::make('هوية العيادة والطبيب (تظهر في الروشتات والفواتير وبوابة الحجز)')
+                Section::make('هوية العيادة والطبيب (تظهر في الصفحة التعريفية والروشتات والفواتير)')
                     ->columns(2)
                     ->schema([
                         TextInput::make('clinic_name')
@@ -84,10 +89,43 @@ class ManageClinicSettings extends Page implements HasSchemas
                             ->required()
                             ->maxLength(255),
 
-                        TextInput::make('doctor_qualifications')
-                            ->label('الدرجة العلمية / الزمالة (تظهر في ترويسة الروشتة)')
-                            ->maxLength(255),
+                        TextInput::make('years_of_experience')
+                            ->label('سنوات الخبرة')
+                            ->numeric()
+                            ->minValue(0)
+                            ->maxValue(70)
+                            ->suffix('سنة'),
 
+                        TextInput::make('doctor_qualifications')
+                            ->label('الدرجة العلمية / الزمالة (تظهر في الروشتة والصفحة التعريفية)')
+                            ->maxLength(255)
+                            ->columnSpanFull(),
+
+                        Textarea::make('doctor_bio')
+                            ->label('نبذة تعريفية عن الطبيب (تظهر في الصفحة التعريفية)')
+                            ->rows(3)
+                            ->maxLength(1000)
+                            ->columnSpanFull(),
+
+                        FileUpload::make('doctor_photo_path')
+                            ->label('الصورة الشخصية للطبيب (تظهر في واجهة الصفحة الرئيسية)')
+                            ->disk('public')
+                            ->directory('doctor-photo')
+                            ->image()
+                            ->imageEditor()
+                            ->maxSize(4096),
+
+                        FileUpload::make('logo_path')
+                            ->label('شعار العيادة (اختياري)')
+                            ->disk('public')
+                            ->directory('clinic-logo')
+                            ->image()
+                            ->maxSize(2048),
+                    ]),
+
+                Section::make('التواصل والعنوان ومواعيد العمل')
+                    ->columns(2)
+                    ->schema([
                         TextInput::make('phone')
                             ->label('رقم هاتف الحجز والاستعلام')
                             ->tel()
@@ -100,16 +138,13 @@ class ManageClinicSettings extends Page implements HasSchemas
 
                         TextInput::make('address')
                             ->label('عنوان العيادة التفصيلي')
-                            ->maxLength(255)
-                            ->columnSpanFull(),
+                            ->maxLength(255),
 
-                        FileUpload::make('logo_path')
-                            ->label('شعار العيادة (اختياري)')
-                            ->disk('public')
-                            ->directory('clinic-logo')
-                            ->image()
-                            ->maxSize(2048)
-                            ->columnSpanFull(),
+                        TextInput::make('map_url')
+                            ->label('رابط موقع العيادة على خرائط جوجل (اختياري)')
+                            ->url()
+                            ->placeholder('https://maps.google.com/?q=...')
+                            ->maxLength(255),
                     ]),
 
                 Section::make('الأسعار الافتراضية للكشف والمتابعة')
@@ -147,7 +182,7 @@ class ManageClinicSettings extends Page implements HasSchemas
 
         Notification::make()
             ->title('تم حفظ إعدادات العيادة بنجاح')
-            ->body('تم تحديث بيانات الروشتة والفواتير وبوابة الحجز العام والأسعار الافتراضية.')
+            ->body('تم تحديث الصفحة التعريفية وبيانات الروشتة والفواتير والأسعار الافتراضية.')
             ->success()
             ->send();
     }
