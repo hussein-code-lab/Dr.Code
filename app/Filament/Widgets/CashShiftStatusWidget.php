@@ -4,6 +4,7 @@ namespace App\Filament\Widgets;
 
 use App\Actions\Finance\CloseCashShiftAction;
 use App\Actions\Finance\OpenCashShiftAction;
+use App\Enums\CashShiftStatus;
 use App\Models\Admin;
 use App\Models\CashShift;
 use Filament\Actions\Action;
@@ -43,7 +44,21 @@ class CashShiftStatusWidget extends Widget implements HasActions, HasSchemas
             return null;
         }
 
-        return $user->activeCashShift();
+        $ownShift = $user->activeCashShift();
+
+        if ($ownShift !== null) {
+            return $ownShift->loadMissing('user');
+        }
+
+        if ($user->can('view_any_cash_shift')) {
+            return CashShift::query()
+                ->with('user')
+                ->where('status', CashShiftStatus::Open)
+                ->latest('opened_at')
+                ->first();
+        }
+
+        return null;
     }
 
     public function openShiftAction(): Action

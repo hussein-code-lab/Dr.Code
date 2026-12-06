@@ -50,27 +50,27 @@ it('seeds rich idempotent Arabic demo clinic data with accurate financial totals
     expect(Service::count())->toBeGreaterThanOrEqual(8)
         ->and(Medicine::count())->toBeGreaterThanOrEqual(25)
         ->and(PrescriptionTemplate::count())->toBeGreaterThanOrEqual(6)
-        ->and(Patient::count())->toBe(35)
-        ->and(Patient::whereNotNull('drug_allergies')->count())->toBeGreaterThanOrEqual(8)
-        ->and(Patient::whereNotNull('chronic_diseases')->count())->toBeGreaterThanOrEqual(12)
-        ->and(PatientVitals::count())->toBeGreaterThanOrEqual(40)
-        ->and(MedicalAttachment::count())->toBe(15)
-        ->and(MedicalAttachment::where('is_abnormal', true)->count())->toBe(5)
-        ->and(Invoice::where('status', InvoiceStatus::Paid)->count())->toBe(40)
-        ->and(Invoice::where('status', InvoiceStatus::PartiallyPaid)->count())->toBe(6)
-        ->and(Invoice::where('status', InvoiceStatus::Refunded)->count())->toBe(2)
-        ->and(Expense::count())->toBe(18)
-        ->and(WhatsappLog::count())->toBe(25)
-        ->and(CashShift::where('status', CashShiftStatus::Closed)->count())->toBe(10)
+        ->and(Patient::count())->toBe(120)
+        ->and(Patient::whereNotNull('drug_allergies')->count())->toBe(25)
+        ->and(Patient::whereNotNull('chronic_diseases')->count())->toBe(40)
+        ->and(PatientVitals::count())->toBe(320)
+        ->and(MedicalAttachment::count())->toBe(45)
+        ->and(MedicalAttachment::where('is_abnormal', true)->count())->toBe(15)
+        ->and(Invoice::where('status', InvoiceStatus::Paid)->count())->toBe(225)
+        ->and(Invoice::where('status', InvoiceStatus::PartiallyPaid)->count())->toBe(15)
+        ->and(Invoice::where('status', InvoiceStatus::Refunded)->count())->toBe(5)
+        ->and(Expense::count())->toBe(65)
+        ->and(WhatsappLog::count())->toBe(80)
+        ->and(CashShift::where('status', CashShiftStatus::Closed)->count())->toBe(30)
         ->and(CashShift::where('status', CashShiftStatus::Open)->count())->toBe(1);
 
-    // Today has 14 appointments in exact demo distribution
+    // Today (Africa/Cairo) has 18 appointments in exact demo distribution
     $todayAppointments = Appointment::whereDate('appointment_date', today())->get();
-    expect($todayAppointments)->toHaveCount(14)
-        ->and($todayAppointments->where('status', AppointmentStatus::Completed)->count())->toBe(4)
+    expect($todayAppointments)->toHaveCount(18)
+        ->and($todayAppointments->where('status', AppointmentStatus::Completed)->count())->toBe(6)
         ->and($todayAppointments->where('status', AppointmentStatus::InConsultation)->count())->toBe(1)
-        ->and($todayAppointments->where('status', AppointmentStatus::Waiting)->count())->toBe(7)
-        ->and($todayAppointments->where('status', AppointmentStatus::Waiting)->where('is_emergency', true)->count())->toBe(1)
+        ->and($todayAppointments->where('status', AppointmentStatus::Waiting)->count())->toBe(9)
+        ->and($todayAppointments->where('status', AppointmentStatus::Waiting)->where('is_emergency', true)->count())->toBe(2)
         ->and($todayAppointments->where('status', AppointmentStatus::NoShow)->count())->toBe(1)
         ->and($todayAppointments->where('status', AppointmentStatus::Cancelled)->count())->toBe(1);
 
@@ -86,12 +86,16 @@ it('seeds rich idempotent Arabic demo clinic data with accurate financial totals
     // Running DatabaseSeeder a second time must be 100% idempotent (no duplicates!)
     $appointmentCountBefore = Appointment::count();
     $invoiceCountBefore = Invoice::count();
+    $expenseCountBefore = Expense::count();
+    $whatsappCountBefore = WhatsappLog::count();
 
     $this->seed(DatabaseSeeder::class);
 
-    expect(Patient::count())->toBe(35)
+    expect(Patient::count())->toBe(120)
         ->and(Appointment::count())->toBe($appointmentCountBefore)
-        ->and(Invoice::count())->toBe($invoiceCountBefore);
+        ->and(Invoice::count())->toBe($invoiceCountBefore)
+        ->and(Expense::count())->toBe($expenseCountBefore)
+        ->and(WhatsappLog::count())->toBe($whatsappCountBefore);
 });
 
 it('satisfies RTL accessibility semantics across patient booking, tracking, and waiting room TV display', function (): void {

@@ -8,7 +8,7 @@
 
                 @if ($shift)
                     <p class="mt-1 text-sm text-gray-600 dark:text-gray-400">
-                        وردية #{{ $shift->id }} مفتوحة منذ {{ $shift->opened_at?->format('Y-m-d h:i A') }}
+                        وردية #{{ $shift->id }}@if ($shift->user) ({{ $shift->user->name }})@endif مفتوحة منذ {{ $shift->opened_at?->format('Y-m-d h:i A') }}
                         — الرصيد الافتتاحي: <strong>{{ number_format((float) $shift->opening_balance, 2) }} ج.م</strong>
                         | كاش محصل: <strong>{{ number_format($cashPayments, 2) }} ج.م</strong>
                         | مصروفات نقدية: <strong>{{ number_format($cashExpenses, 2) }} ج.م</strong>
