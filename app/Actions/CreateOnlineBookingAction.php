@@ -10,6 +10,7 @@ use App\Filament\Resources\Appointments\AppointmentResource;
 use App\Models\Admin;
 use App\Models\Appointment;
 use App\Models\Patient;
+use App\Models\Service;
 use Carbon\Carbon;
 use Filament\Actions\Action;
 use Filament\Notifications\Notification;
@@ -28,7 +29,8 @@ final class CreateOnlineBookingAction
      *     gender: Gender|string,
      *     birth_date?: string|null,
      *     appointment_date: string,
-     *     type: AppointmentType|string,
+     *     type?: AppointmentType|string|null,
+     *     service_id?: int|string|null,
      *     notes?: string|null,
      * }  $data
      */
@@ -36,7 +38,21 @@ final class CreateOnlineBookingAction
     {
         $normalizedPhone = $this->normalizePhone($data['phone']);
         $gender = $data['gender'] instanceof Gender ? $data['gender'] : Gender::from($data['gender']);
-        $type = $data['type'] instanceof AppointmentType ? $data['type'] : AppointmentType::from($data['type']);
+        $service = filled($data['service_id'] ?? null)
+            ? Service::query()->where('is_active', true)->find((int) $data['service_id'])
+            : null;
+
+        if ($service !== null) {
+            $type = filled($data['type'] ?? null)
+                ? ($data['type'] instanceof AppointmentType ? $data['type'] : AppointmentType::from($data['type']))
+                : $service->inferredAppointmentType();
+            $fee = (float) $service->default_price;
+        } else {
+            $rawType = $data['type'] ?? AppointmentType::Examination;
+            $type = $rawType instanceof AppointmentType ? $rawType : AppointmentType::from($rawType);
+            $fee = $type->defaultFee();
+        }
+
         $formattedDate = Carbon::parse($data['appointment_date'])->toDateString();
 
         $patient = Patient::where('phone', $normalizedPhone)->first();
@@ -73,12 +89,13 @@ final class CreateOnlineBookingAction
             patientId: $patient->id,
             date: $formattedDate,
             type: $type,
-            fee: $type->defaultFee(),
+            fee: $fee,
             source: AppointmentSource::Online,
             notes: filled($data['notes'] ?? null) ? trim((string) $data['notes']) : null,
+            serviceId: $service?->id,
         );
 
-        $appointment->load('patient');
+        $appointment->load(['patient', 'service']);
 
         $this->notifyAdmins($appointment);
 
@@ -103,7 +120,7 @@ final class CreateOnlineBookingAction
 
         Notification::make()
             ->title('حجز إلكتروني جديد')
-            ->body("المريض {$patientName} ({$patientPhone}) — {$appointment->type->getLabel()} بتاريخ {$appointment->appointment_date->format('Y-m-d')} (دور #{$appointment->queue_number})")
+            ->body("المريض {$patientName} ({$patientPhone}) — {$appointment->bookingLabel()} بتاريخ {$appointment->appointment_date->format('Y-m-d')} (دور #{$appointment->queue_number})")
             ->icon('heroicon-o-calendar-days')
             ->info()
             ->actions([

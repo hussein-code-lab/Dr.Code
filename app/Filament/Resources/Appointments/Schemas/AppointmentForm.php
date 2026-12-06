@@ -8,6 +8,7 @@ use App\Enums\AppointmentType;
 use App\Enums\Gender;
 use App\Models\Admin;
 use App\Models\Patient;
+use App\Models\Service;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Placeholder;
 use Filament\Forms\Components\Select;
@@ -16,6 +17,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class AppointmentForm
@@ -106,6 +108,30 @@ class AppointmentForm
                             ->options(AppointmentType::class)
                             ->default(AppointmentType::Examination)
                             ->required(),
+
+                        Select::make('service_id')
+                            ->label('الخدمة المطلوبة (اختياري)')
+                            ->relationship(
+                                name: 'service',
+                                titleAttribute: 'name',
+                                modifyQueryUsing: fn ($query) => $query->where('is_active', true)->orderBy('id'),
+                            )
+                            ->searchable()
+                            ->preload()
+                            ->live()
+                            ->nullable()
+                            ->afterStateUpdated(function (?string $state, Set $set): void {
+                                if (blank($state)) {
+                                    return;
+                                }
+
+                                $service = Service::find((int) $state);
+
+                                if ($service !== null) {
+                                    $set('fee', (float) $service->default_price);
+                                    $set('type', $service->inferredAppointmentType()->value);
+                                }
+                            }),
 
                         Select::make('source')
                             ->label('مصدر الحجز')

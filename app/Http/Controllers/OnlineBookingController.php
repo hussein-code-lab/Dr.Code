@@ -7,6 +7,7 @@ use App\Actions\Scheduling\ValidateBookingAvailabilityAction;
 use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
 use App\Enums\Gender;
+use App\Enums\ServiceCategory;
 use App\Filament\Resources\Appointments\AppointmentResource;
 use App\Http\Requests\StoreOnlineBookingRequest;
 use App\Models\Admin;
@@ -35,8 +36,21 @@ class OnlineBookingController extends Controller
         $services = Service::query()
             ->where('is_active', true)
             ->orderBy('id')
-            ->limit(6)
             ->get();
+
+        $consultationServices = $services
+            ->filter(fn (Service $service): bool => in_array($service->category, [
+                ServiceCategory::Consultation,
+                ServiceCategory::FollowUp,
+            ], true))
+            ->values();
+
+        $procedureServices = $services
+            ->filter(fn (Service $service): bool => ! in_array($service->category, [
+                ServiceCategory::Consultation,
+                ServiceCategory::FollowUp,
+            ], true))
+            ->values();
 
         $weeklySchedules = DoctorSchedule::query()
             ->whereNull('doctor_id')
@@ -51,6 +65,8 @@ class OnlineBookingController extends Controller
             'clinicSettings' => $settingsService->get(),
             'workingHoursLabel' => $settingsService->workingHoursDisplay(),
             'services' => $services,
+            'consultationServices' => $consultationServices,
+            'procedureServices' => $procedureServices,
             'weeklySchedules' => $weeklySchedules,
         ]);
     }
@@ -70,7 +86,7 @@ class OnlineBookingController extends Controller
 
     public function confirmation(Appointment $appointment): View
     {
-        $appointment->load('patient');
+        $appointment->load(['patient', 'service']);
 
         $cancelUrl = $appointment->status === AppointmentStatus::Booked
             ? URL::temporarySignedRoute(
@@ -101,6 +117,7 @@ class OnlineBookingController extends Controller
 
             if ($patient) {
                 $appointments = $patient->appointments()
+                    ->with('service')
                     ->latest('appointment_date')
                     ->latest('id')
                     ->limit(15)

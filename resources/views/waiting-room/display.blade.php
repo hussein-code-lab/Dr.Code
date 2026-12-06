@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <title>شاشة الانتظار الحية — {{ $initialState['clinic_name'] }}</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,8 +11,9 @@
     <style>
         :root {
             --bg-primary: #0b1120;
-            --bg-card: #111827;
+            --bg-card: rgba(17, 24, 39, 0.9);
             --bg-card-elevated: #1e293b;
+            --border-subtle: rgba(148, 163, 184, 0.16);
             --accent-teal: #14b8a6;
             --accent-emerald: #10b981;
             --accent-amber: #f59e0b;
@@ -27,45 +28,69 @@
             padding: 0;
         }
 
+        html,
         body {
-            font-family: 'Cairo', system-ui, -apple-system, sans-serif;
-            background: radial-gradient(circle at top right, #0f2942 0%, var(--bg-primary) 55%);
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
+            width: 100%;
             overflow-x: hidden;
         }
 
+        body {
+            font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+            background: radial-gradient(circle at top right, #0f2942 0%, var(--bg-primary) 58%);
+            color: var(--text-main);
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Mobile-First Top Bar */
         .top-bar {
             display: flex;
-            justify-content: space-between;
+            flex-direction: column;
+            gap: 0.75rem;
+            padding: 0.95rem 1rem;
+            background: rgba(15, 23, 42, 0.9);
+            border-bottom: 1px solid var(--border-subtle);
+            backdrop-filter: blur(10px);
+        }
+
+        .top-bar-row {
+            display: flex;
             align-items: center;
-            padding: 1.25rem 2.5rem;
-            background: rgba(15, 23, 42, 0.85);
-            border-bottom: 1px solid rgba(148, 163, 184, 0.15);
+            justify-content: space-between;
+            gap: 0.75rem;
+            flex-wrap: wrap;
         }
 
         .brand {
             display: flex;
             align-items: center;
-            gap: 1rem;
+            flex-wrap: wrap;
+            gap: 0.65rem 0.9rem;
+            min-width: 0;
         }
 
         .brand-title {
-            font-size: 1.85rem;
+            font-size: clamp(1.15rem, 2.8vw, 1.85rem);
             font-weight: 800;
             color: var(--accent-teal);
+            line-height: 1.25;
+        }
+
+        .brand-subtitle {
+            color: var(--text-muted);
+            font-size: clamp(0.78rem, 1.5vw, 0.95rem);
         }
 
         .status-pill {
             display: inline-flex;
             align-items: center;
-            gap: 0.5rem;
-            padding: 0.45rem 1.1rem;
+            gap: 0.45rem;
+            padding: 0.35rem 0.9rem;
             border-radius: 9999px;
             font-weight: 700;
-            font-size: 1rem;
+            font-size: clamp(0.78rem, 1.4vw, 0.98rem);
+            white-space: nowrap;
         }
 
         .status-open {
@@ -81,60 +106,77 @@
         }
 
         .clock-area {
-            text-align: left;
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.75rem;
+            border-top: 1px solid rgba(148, 163, 184, 0.12);
+            padding-top: 0.55rem;
         }
 
         .clock-time {
-            font-size: 1.9rem;
+            font-size: clamp(1.15rem, 2.5vw, 1.9rem);
             font-weight: 800;
-            letter-spacing: 1px;
+            letter-spacing: 0.5px;
+            font-variant-numeric: tabular-nums;
         }
 
         .clock-meta {
-            font-size: 0.9rem;
+            font-size: clamp(0.75rem, 1.3vw, 0.9rem);
             color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
         }
 
+        /* Mobile-First Main Grid */
         .main-grid {
             flex: 1;
             display: grid;
-            grid-template-columns: 1.15fr 0.85fr;
-            gap: 2rem;
-            padding: 2rem 2.5rem;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+            padding: 1rem;
             align-items: stretch;
+            width: 100%;
+            max-width: 1920px;
+            margin: 0 auto;
         }
 
         .panel {
-            background: rgba(17, 24, 39, 0.88);
-            border: 1px solid rgba(148, 163, 184, 0.16);
-            border-radius: 1.5rem;
-            padding: 2rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 1.25rem;
+            padding: 1.25rem;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.35);
+            box-shadow: 0 20px 44px rgba(0, 0, 0, 0.35);
+            min-width: 0;
         }
 
         .now-serving-panel {
             border-color: rgba(20, 184, 166, 0.45);
+            background: linear-gradient(180deg, rgba(20, 184, 166, 0.08) 0%, rgba(17, 24, 39, 0.92) 55%);
             text-align: center;
             justify-content: center;
-            gap: 1.25rem;
+            align-items: center;
+            gap: 0.85rem;
+            padding: 1.75rem 1.25rem;
         }
 
         .section-heading {
-            font-size: 1.45rem;
+            font-size: clamp(0.98rem, 2vw, 1.45rem);
             font-weight: 700;
             color: var(--text-muted);
         }
 
         .queue-hero {
-            font-size: clamp(6rem, 13vw, 10.5rem);
+            font-size: clamp(4.25rem, 16vw, 10.5rem);
             font-weight: 900;
             line-height: 1;
             color: var(--accent-teal);
             text-shadow: 0 0 36px rgba(20, 184, 166, 0.35);
+            font-variant-numeric: tabular-nums;
             transition: transform 0.3s ease;
+            max-width: 100%;
         }
 
         .queue-hero.pulse {
@@ -142,54 +184,63 @@
         }
 
         .patient-name-hero {
-            font-size: 2.3rem;
+            font-size: clamp(1.35rem, 3.8vw, 2.45rem);
             font-weight: 800;
             color: var(--text-main);
+            line-height: 1.3;
+            word-break: break-word;
+            max-width: 100%;
         }
 
         .emergency-badge {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
             background: rgba(244, 63, 94, 0.2);
             color: #fb7185;
             border: 1px solid rgba(244, 63, 94, 0.55);
             border-radius: 9999px;
-            padding: 0.25rem 0.9rem;
-            font-size: 0.95rem;
+            padding: 0.25rem 0.85rem;
+            font-size: clamp(0.75rem, 1.3vw, 0.95rem);
             font-weight: 700;
+            white-space: nowrap;
         }
 
         .queue-list {
             display: flex;
             flex-direction: column;
-            gap: 0.9rem;
-            margin-top: 1.25rem;
+            gap: 0.7rem;
+            margin-top: 1rem;
         }
 
         .queue-item {
             display: flex;
             align-items: center;
             justify-content: space-between;
+            gap: 0.65rem;
             background: var(--bg-card-elevated);
-            border-radius: 1rem;
-            padding: 1rem 1.35rem;
-            border-right: 5px solid var(--accent-teal);
+            border-radius: 0.95rem;
+            padding: 0.85rem 1rem;
+            border-right: 4px solid var(--accent-teal);
+            min-width: 0;
         }
 
         .queue-item.is-next {
             border-right-color: var(--accent-amber);
-            background: rgba(245, 158, 11, 0.1);
+            background: rgba(245, 158, 11, 0.12);
         }
 
         .queue-item.is-emergency {
             border-right-color: var(--accent-rose);
-            background: rgba(244, 63, 94, 0.12);
+            background: rgba(244, 63, 94, 0.14);
         }
 
         .queue-item-num {
-            font-size: 2rem;
+            font-size: clamp(1.25rem, 2.8vw, 2rem);
             font-weight: 900;
             color: var(--accent-teal);
-            min-width: 4.5rem;
+            min-width: 2.75rem;
+            font-variant-numeric: tabular-nums;
+            flex-shrink: 0;
         }
 
         .queue-item.is-next .queue-item-num {
@@ -201,47 +252,167 @@
         }
 
         .queue-item-name {
-            font-size: 1.45rem;
+            font-size: clamp(1rem, 2.2vw, 1.45rem);
             font-weight: 700;
             flex: 1;
-            margin: 0 1rem;
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .queue-item-status {
+            flex-shrink: 0;
+            font-size: clamp(0.75rem, 1.4vw, 0.95rem);
         }
 
         .waiting-summary {
-            margin-top: 1.5rem;
-            padding-top: 1rem;
+            margin-top: 1.25rem;
+            padding-top: 0.95rem;
             border-top: 1px solid rgba(148, 163, 184, 0.15);
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
             color: var(--text-muted);
-            font-size: 1.05rem;
+            font-size: clamp(0.9rem, 1.5vw, 1.1rem);
         }
 
+        .waiting-summary-count {
+            color: var(--accent-teal);
+            font-size: clamp(1.1rem, 2vw, 1.4rem);
+            font-weight: 900;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Mobile-First Footer Controls */
         .footer-ticker {
-            background: rgba(15, 23, 42, 0.95);
+            background: rgba(15, 23, 42, 0.96);
             border-top: 1px solid rgba(20, 184, 166, 0.3);
-            padding: 0.95rem 2.5rem;
+            padding: 0.9rem 1rem calc(0.9rem + env(safe-area-inset-bottom, 0px));
             display: flex;
-            justify-content: space-between;
-            align-items: center;
-            font-size: 1.05rem;
+            flex-direction: column;
+            gap: 0.75rem;
+            font-size: clamp(0.82rem, 1.4vw, 1.05rem);
             color: #cbd5e1;
         }
 
+        .sound-controls {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.6rem;
+            width: 100%;
+        }
+
         .sound-btn {
+            min-height: 48px;
             background: rgba(20, 184, 166, 0.15);
             border: 1px solid rgba(20, 184, 166, 0.45);
             color: #5eead4;
-            padding: 0.4rem 0.9rem;
-            border-radius: 0.65rem;
+            padding: 0.55rem 0.9rem;
+            border-radius: 0.75rem;
             font-family: inherit;
+            font-size: 0.88rem;
             font-weight: 700;
             cursor: pointer;
+            transition: background 0.2s ease, transform 0.15s ease;
         }
 
-        @media (max-width: 960px) {
+        .sound-btn:hover {
+            background: rgba(20, 184, 166, 0.28);
+        }
+
+        .sound-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Tablet (>= 640px) */
+        @media (min-width: 640px) {
+            .top-bar {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+                padding: 1.1rem 1.75rem;
+            }
+
+            .clock-area {
+                flex-direction: column;
+                align-items: flex-end;
+                text-align: left;
+                border-top: 0;
+                padding-top: 0;
+                gap: 0.15rem;
+            }
+
             .main-grid {
-                grid-template-columns: 1fr;
+                padding: 1.5rem 1.75rem;
+                gap: 1.5rem;
+            }
+
+            .panel {
+                border-radius: 1.5rem;
+                padding: 1.75rem;
+            }
+
+            .queue-item {
+                padding: 1rem 1.25rem;
+                border-right-width: 5px;
+            }
+
+            .queue-item-num {
+                min-width: 4rem;
+            }
+
+            .footer-ticker {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+                padding: 0.95rem 1.75rem;
+            }
+
+            .sound-controls {
+                display: flex;
+                align-items: center;
+                width: auto;
+            }
+
+            .sound-btn {
+                min-height: 44px;
+                white-space: nowrap;
+            }
+        }
+
+        /* Desktop & Waiting Room TV (>= 1024px) */
+        @media (min-width: 1024px) {
+            .top-bar {
+                padding: 1.25rem 2.5rem;
+            }
+
+            .main-grid {
+                grid-template-columns: 1.15fr 0.85fr;
+                gap: 2rem;
+                padding: 2rem 2.5rem;
+            }
+
+            .panel {
+                padding: 2rem;
+            }
+
+            .now-serving-panel {
+                gap: 1.35rem;
+            }
+
+            .queue-list {
+                gap: 0.9rem;
+                margin-top: 1.25rem;
+            }
+
+            .queue-item {
+                padding: 1.05rem 1.35rem;
+            }
+
+            .footer-ticker {
+                padding: 0.95rem 2.5rem;
             }
         }
     </style>
@@ -252,7 +423,7 @@
         <div class="brand">
             <div>
                 <div class="brand-title" id="clinic-name">{{ $initialState['clinic_name'] }}</div>
-                <div style="color: var(--text-muted); font-size: 0.95rem;">شاشة نداء الأدوار والانتظار الحية</div>
+                <div class="brand-subtitle">شاشة نداء الأدوار والانتظار الحية</div>
             </div>
             <span id="clinic-status-pill" class="status-pill {{ $initialState['clinic_status'] === 'break' ? 'status-break' : 'status-open' }}">
                 ● <span id="clinic-status-label">{{ $initialState['clinic_status_label'] }}</span>
@@ -289,7 +460,7 @@
                         <div class="queue-item {{ $item['is_emergency'] ? 'is-emergency' : ($idx === 0 ? 'is-next' : '') }}">
                             <span class="queue-item-num">#{{ $item['queue_number'] }}</span>
                             <span class="queue-item-name">{{ $item['display_name'] }}</span>
-                            <span>
+                            <span class="queue-item-status">
                                 @if ($item['is_emergency'])
                                     <span class="emergency-badge">طوارئ</span>
                                 @elseif ($idx === 0)
@@ -300,7 +471,7 @@
                             </span>
                         </div>
                     @empty
-                        <div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted); font-size: 1.2rem;">
+                        <div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted); font-size: 1.05rem;">
                             لا يوجد مرضى في قائمة الانتظار حالياً
                         </div>
                     @endforelse
@@ -309,7 +480,7 @@
 
             <div class="waiting-summary">
                 <span>إجمالي المنتظرين في الصالة</span>
-                <strong style="color: var(--accent-teal); font-size: 1.3rem;">
+                <strong class="waiting-summary-count">
                     <span id="waiting-count">{{ $initialState['waiting_count'] }}</span> مريض
                 </strong>
             </div>
@@ -318,9 +489,9 @@
 
     <footer class="footer-ticker">
         <span>يرجى متابعة رقم دورك والتوجه لغرفة الكشف فور سماع النداء الصوتي — نتمنى لكم دوام الصحة والعافية.</span>
-        <div style="display: flex; align-items: center; gap: 0.65rem;">
-            <button type="button" id="replay-call" class="sound-btn" aria-label="إعادة النداء الصوتي للمريض الحالي">📢 إعادة النداء الآن</button>
-            <button type="button" id="toggle-sound" class="sound-btn" aria-label="تفعيل أو كتم النداء الصوتي" aria-pressed="true">🔊 النداء الصوتي مفعّل</button>
+        <div class="sound-controls">
+            <button type="button" id="replay-call" class="sound-btn" aria-label="إعادة النداء الصوتي للمريض الحالي">📢 إعادة النداء</button>
+            <button type="button" id="toggle-sound" class="sound-btn" aria-label="تفعيل أو كتم النداء الصوتي" aria-pressed="true">🔊 الصوت مفعّل</button>
         </div>
     </footer>
 
@@ -453,11 +624,11 @@
                     return `<div class="queue-item ${cls}">
                         <span class="queue-item-num">#${item.queue_number}</span>
                         <span class="queue-item-name">${escapeHtml(item.display_name)}</span>
-                        <span>${statusBadge}</span>
+                        <span class="queue-item-status">${statusBadge}</span>
                     </div>`;
                 }).join('');
             } else {
-                listEl.innerHTML = '<div style="text-align: center; padding: 3rem 1rem; color: var(--text-muted); font-size: 1.2rem;">لا يوجد مرضى في قائمة الانتظار حالياً</div>';
+                listEl.innerHTML = '<div style="text-align: center; padding: 2.5rem 1rem; color: var(--text-muted); font-size: 1.05rem;">لا يوجد مرضى في قائمة الانتظار حالياً</div>';
             }
 
             countEl.textContent = data.waiting_count;
@@ -484,7 +655,7 @@
         document.getElementById('toggle-sound').addEventListener('click', function () {
             soundEnabled = !soundEnabled;
             this.setAttribute('aria-pressed', soundEnabled ? 'true' : 'false');
-            this.textContent = soundEnabled ? '🔊 النداء الصوتي مفعّل' : '🔇 النداء الصوتي مكتوم';
+            this.textContent = soundEnabled ? '🔊 الصوت مفعّل' : '🔇 الصوت مكتوم';
             if (soundEnabled) {
                 announcePatient(currentAnnouncementText || 'تم تفعيل النداء الصوتي لشاشة الانتظار');
             } else if ('speechSynthesis' in window) {

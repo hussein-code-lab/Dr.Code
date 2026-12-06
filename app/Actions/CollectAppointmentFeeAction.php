@@ -29,13 +29,16 @@ final class CollectAppointmentFeeAction
         return DB::transaction(function () use ($appointment, $paymentMethod, $collectedBy): Invoice {
             $actorId = $collectedBy ?? auth('admin')->id();
 
+            $appointment->loadMissing('service');
+
             $invoice = $this->createOrUpdateInvoiceAction->execute([
                 'patient_id' => $appointment->patient_id,
                 'appointment_id' => $appointment->id,
                 'created_by' => $actorId,
                 'items' => [
                     [
-                        'description' => $appointment->type->getLabel(),
+                        'service_id' => $appointment->service_id,
+                        'description' => $appointment->bookingLabel(),
                         'quantity' => 1,
                         'unit_price' => (float) $appointment->fee,
                     ],

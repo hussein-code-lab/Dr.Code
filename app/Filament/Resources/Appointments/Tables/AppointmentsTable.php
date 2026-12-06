@@ -52,8 +52,9 @@ class AppointmentsTable
                     ->sortable(),
 
                 TextColumn::make('type')
-                    ->label('النوع')
-                    ->badge(),
+                    ->label('النوع / الخدمة')
+                    ->badge()
+                    ->description(fn (Appointment $record): ?string => $record->service?->name),
 
                 TextColumn::make('source')
                     ->label('المصدر')

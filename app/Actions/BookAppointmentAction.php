@@ -28,6 +28,7 @@ final class BookAppointmentAction
         ?int $doctorId = null,
         bool $isEmergency = false,
         ?Admin $actor = null,
+        ?int $serviceId = null,
     ): Appointment {
         $formattedDate = Carbon::parse($date)->toDateString();
 
@@ -40,7 +41,8 @@ final class BookAppointmentAction
             $notes,
             $doctorId,
             $isEmergency,
-            $actor
+            $actor,
+            $serviceId
         ): Appointment {
             $nextQueue = (int) Appointment::whereDate('appointment_date', $formattedDate)
                 ->lockForUpdate()
@@ -58,6 +60,7 @@ final class BookAppointmentAction
             $appointment = Appointment::create([
                 'patient_id' => $patientId,
                 'doctor_id' => $doctorId,
+                'service_id' => $serviceId,
                 'appointment_date' => $formattedDate,
                 'queue_number' => $nextQueue,
                 'type' => $type,

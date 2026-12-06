@@ -4,9 +4,11 @@ use App\Enums\AppointmentSource;
 use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
 use App\Enums\Gender;
+use App\Enums\ServiceCategory;
 use App\Models\Admin;
 use App\Models\Appointment;
 use App\Models\Patient;
+use App\Models\Service;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
 
@@ -211,4 +213,78 @@ it('displays online bookings inside the admin panel appointments list', function
         ->assertSuccessful()
         ->assertSee('نورهان جمال')
         ->assertSee('حجز إلكتروني');
+});
+
+it('allows booking a specific active clinic service online and stores its exact price and service_id', function (): void {
+    $exam = Service::create([
+        'code' => 'SRV-EXAM',
+        'name' => 'كشف باطنة عام',
+        'category' => ServiceCategory::Consultation,
+        'default_price' => 350.00,
+        'is_active' => true,
+    ]);
+
+    $sonar = Service::create([
+        'code' => 'SRV-SONAR',
+        'name' => 'سونار بطن وحوض',
+        'category' => ServiceCategory::Procedure,
+        'default_price' => 280.00,
+        'is_active' => true,
+    ]);
+
+    $inactive = Service::create([
+        'code' => 'SRV-OLD',
+        'name' => 'خدمة متوقفة',
+        'category' => ServiceCategory::Other,
+        'default_price' => 500.00,
+        'is_active' => false,
+    ]);
+
+    $this->get(route('home'))
+        ->assertSuccessful()
+        ->assertSee($exam->name)
+        ->assertSee($sonar->name)
+        ->assertDontSee($inactive->name)
+        ->assertSee('احجز هذه الخدمة')
+        ->assertSee('sticky-book-btn', false);
+
+    $bookingDate = today()->addDay()->toDateString();
+
+    $response = $this->post(route('appointments.book'), [
+        'name' => 'هشام عبد العزيز',
+        'phone' => '01066554433',
+        'gender' => Gender::Male->value,
+        'appointment_date' => $bookingDate,
+        'service_id' => $sonar->id,
+        'notes' => 'حجز فحص سونار مباشر',
+    ]);
+
+    $response->assertRedirect();
+
+    $appointment = Appointment::with(['patient', 'service'])
+        ->where('service_id', $sonar->id)
+        ->first();
+
+    expect($appointment)->not->toBeNull()
+        ->and($appointment->service_id)->toBe($sonar->id)
+        ->and((float) $appointment->fee)->toBe(280.00)
+        ->and($appointment->bookingLabel())->toBe('سونار بطن وحوض')
+        ->and($appointment->source)->toBe(AppointmentSource::Online);
+
+    $this->get($response->headers->get('Location'))
+        ->assertSuccessful()
+        ->assertSee('سونار بطن وحوض')
+        ->assertSee('280.00');
+
+    $this->get(route('appointments.track', ['query' => '01066554433']))
+        ->assertSuccessful()
+        ->assertSee('سونار بطن وحوض');
+
+    $this->post(route('appointments.book'), [
+        'name' => 'مريض اختبار',
+        'phone' => '01099112233',
+        'gender' => Gender::Male->value,
+        'appointment_date' => today()->addDays(2)->toDateString(),
+        'service_id' => $inactive->id,
+    ])->assertSessionHasErrors('service_id');
 });

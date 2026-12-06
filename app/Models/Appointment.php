@@ -19,6 +19,7 @@ class Appointment extends Model
     protected $fillable = [
         'patient_id',
         'doctor_id',
+        'service_id',
         'appointment_date',
         'queue_number',
         'type',
@@ -66,6 +67,16 @@ class Appointment extends Model
     public function doctor(): BelongsTo
     {
         return $this->belongsTo(Admin::class, 'doctor_id');
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class);
+    }
+
+    public function bookingLabel(): string
+    {
+        return $this->service?->name ?? $this->type->getLabel();
     }
 
     public function consultation(): HasOne

@@ -112,6 +112,9 @@ it('satisfies RTL accessibility semantics across patient booking, tracking, and 
         ->assertSee('<fieldset>', false)
         ->assertSee('autocomplete="name"', false)
         ->assertSee('autocomplete="tel"', false)
+        ->assertSee('احجز هذه الخدمة')
+        ->assertSee('سونار بطن وحوض')
+        ->assertSee('sticky-book-btn', false)
         ->assertSee('د. أحمد المنصوري');
 
     // 2. Booking Tracker accessibility check
@@ -266,7 +269,11 @@ it('completes end-to-end receptionist, doctor, accountant, and director journeys
     $closed->update(['verified_by' => $accountant->id]);
     expect($closed->fresh()->verified_by)->toBe($accountant->id);
 
-    $this->get('/admin/financial-report-page')->assertSuccessful();
+    $this->get('/admin/financial-report-page')
+        ->assertSuccessful()
+        ->assertSee('drcode-fr-kpi-grid', false)
+        ->assertSee('drcode-fr-tables-grid', false)
+        ->assertSee('طباعة التقرير PDF');
     $this->get('/admin/consultations')->assertForbidden();
     $this->get('/admin/activity-logs')->assertForbidden();
 

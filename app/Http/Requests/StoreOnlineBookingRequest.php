@@ -30,7 +30,12 @@ class StoreOnlineBookingRequest extends FormRequest
                 'after_or_equal:today',
                 'before_or_equal:'.now()->addDays(60)->toDateString(),
             ],
-            'type' => ['required', Rule::enum(AppointmentType::class)],
+            'service_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('services', 'id')->where('is_active', true),
+            ],
+            'type' => ['required_without:service_id', 'nullable', Rule::enum(AppointmentType::class)],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
     }
@@ -50,7 +55,9 @@ class StoreOnlineBookingRequest extends FormRequest
             'appointment_date.required' => 'يرجى اختيار تاريخ الحجز.',
             'appointment_date.after_or_equal' => 'لا يمكن الحجز في تاريخ سابق لليوم.',
             'appointment_date.before_or_equal' => 'يمكن الحجز خلال 60 يوماً قادماً كحد أقصى.',
-            'type.required' => 'يرجى اختيار نوع الكشف.',
+            'service_id.exists' => 'الخدمة المختارة غير متاحة للحجز حالياً.',
+            'type.required' => 'يرجى اختيار نوع الكشف أو الخدمة المطلوبة.',
+            'type.required_without' => 'يرجى اختيار نوع الكشف أو الخدمة المطلوبة.',
             'notes.max' => 'الملاحظات يجب ألا تتجاوز 500 حرف.',
         ];
     }

@@ -36,6 +36,7 @@ class CreateAppointment extends CreateRecord
             doctorId: filled($data['doctor_id'] ?? null) ? (int) $data['doctor_id'] : null,
             isEmergency: (bool) ($data['is_emergency'] ?? false),
             actor: $actor instanceof Admin ? $actor : null,
+            serviceId: filled($data['service_id'] ?? null) ? (int) $data['service_id'] : null,
         );
     }
 }
