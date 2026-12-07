@@ -110,6 +110,37 @@ class Patient extends Model
             ->sum('remaining_amount');
     }
 
+    public function totalInvoicedAmount(): float
+    {
+        return (float) $this->invoices()
+            ->where('status', '!=', InvoiceStatus::Cancelled)
+            ->sum('total_amount');
+    }
+
+    public function totalPaidAmount(): float
+    {
+        return (float) $this->invoices()
+            ->where('status', '!=', InvoiceStatus::Cancelled)
+            ->sum('paid_amount');
+    }
+
+    public function ageLabel(): ?string
+    {
+        if (! $this->birth_date) {
+            return null;
+        }
+
+        $years = (int) $this->birth_date->diffInYears(now());
+
+        if ($years >= 1) {
+            return "{$years} سنة";
+        }
+
+        $months = max(1, (int) $this->birth_date->diffInMonths(now()));
+
+        return "{$months} شهر";
+    }
+
     public function getOutstandingBalanceAttribute(): float
     {
         return $this->outstandingBalance();

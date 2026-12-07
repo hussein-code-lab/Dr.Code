@@ -17,6 +17,14 @@ class PatientPolicy
         return $admin->can('view_patient');
     }
 
+    public function viewMedicalRecord(Admin $admin, Patient $patient): bool
+    {
+        return $admin->hasRole('super_admin')
+            || $admin->hasRole('doctor')
+            || $admin->can('view_any_consultation')
+            || $admin->can('view_any_patient_vitals');
+    }
+
     public function create(Admin $admin): bool
     {
         return $admin->can('create_patient');

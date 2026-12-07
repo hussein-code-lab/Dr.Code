@@ -5,6 +5,7 @@ use App\Http\Controllers\OnlineBookingController;
 use App\Http\Controllers\PrintCashShiftController;
 use App\Http\Controllers\PrintFinancialReportController;
 use App\Http\Controllers\PrintInvoiceController;
+use App\Http\Controllers\PrintPatientReportController;
 use App\Http\Controllers\PrintPrescriptionController;
 use App\Http\Controllers\WaitingRoomController;
 use Illuminate\Support\Facades\Route;
@@ -51,6 +52,10 @@ Route::get('/cash-shifts/{cashShift}/print', PrintCashShiftController::class)
 
 Route::get('/reports/financial/print', PrintFinancialReportController::class)
     ->name('reports.financial.print')
+    ->middleware(['auth:admin']);
+
+Route::get('/patients/{patient}/print-report', PrintPatientReportController::class)
+    ->name('patients.print-report')
     ->middleware(['auth:admin']);
 
 Route::get('/medical-attachments/{attachment}/view', [MedicalAttachmentController::class, 'view'])

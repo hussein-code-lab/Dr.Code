@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Patients\Tables;
 
 use App\Enums\Gender;
+use App\Filament\Resources\Patients\PatientResource;
 use App\Models\Patient;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -17,6 +18,7 @@ class PatientsTable
     public static function configure(Table $table): Table
     {
         return $table
+            ->recordUrl(fn (Patient $record): string => PatientResource::getUrl('view', ['record' => $record]))
             ->columns([
                 TextColumn::make('code')
                     ->label('الكود')

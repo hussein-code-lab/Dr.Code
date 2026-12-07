@@ -6,6 +6,8 @@ use App\Filament\Resources\Patients\Pages\CreatePatient;
 use App\Filament\Resources\Patients\Pages\EditPatient;
 use App\Filament\Resources\Patients\Pages\ListPatients;
 use App\Filament\Resources\Patients\Pages\ViewPatient;
+use App\Filament\Resources\Patients\RelationManagers\AppointmentsRelationManager;
+use App\Filament\Resources\Patients\RelationManagers\InvoicesRelationManager;
 use App\Filament\Resources\Patients\RelationManagers\VitalsRelationManager;
 use App\Filament\Resources\Patients\Schemas\PatientForm;
 use App\Filament\Resources\Patients\Schemas\PatientInfolist;
@@ -55,6 +57,8 @@ class PatientResource extends Resource
     public static function getRelations(): array
     {
         return [
+            AppointmentsRelationManager::class,
+            InvoicesRelationManager::class,
             VitalsRelationManager::class,
             MedicalAttachmentsRelationManager::class,
         ];
