@@ -34,8 +34,7 @@ final class NotifyUpcomingQueuePatientsAction
             ->whereDate('appointment_date', $targetDate)
             ->where('status', AppointmentStatus::Waiting)
             ->when($doctorId !== null, fn ($q) => $q->where('doctor_id', $doctorId))
-            ->orderByDesc('is_emergency')
-            ->orderBy('queue_number')
+            ->orderedByWaitingQueue()
             ->get();
 
         // 2nd and 3rd positions in waiting queue (0-based indices 1 and 2)

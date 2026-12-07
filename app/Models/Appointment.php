@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AppointmentSource;
 use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -77,6 +78,55 @@ class Appointment extends Model
     public function bookingLabel(): string
     {
         return $this->service?->name ?? $this->type->getLabel();
+    }
+
+    /**
+     * Single source of truth for waiting-room entry order:
+     * 1. Active status priority (in_consultation -> waiting -> booked -> completed -> no_show -> cancelled)
+     * 2. Emergency priority (is_emergency DESC)
+     * 3. Queue number ascending (queue_number ASC)
+     *
+     * @param  Builder<Appointment>  $query
+     * @return Builder<Appointment>
+     */
+    public function scopeOrderedByWaitingQueue(Builder $query): Builder
+    {
+        return $query
+            ->orderByRaw(
+                'CASE status WHEN ? THEN 1 WHEN ? THEN 2 WHEN ? THEN 3 WHEN ? THEN 4 WHEN ? THEN 5 WHEN ? THEN 6 ELSE 7 END',
+                [
+                    AppointmentStatus::InConsultation->value,
+                    AppointmentStatus::Waiting->value,
+                    AppointmentStatus::Booked->value,
+                    AppointmentStatus::Completed->value,
+                    AppointmentStatus::NoShow->value,
+                    AppointmentStatus::Cancelled->value,
+                ]
+            )
+            ->orderByDesc('is_emergency')
+            ->orderBy('queue_number');
+    }
+
+    /**
+     * Unified queue ordering for multi-day tables:
+     * 1. Today's appointments first, then upcoming dates ascending, then past dates descending
+     * 2. Exact waiting-room entry order within each date (status priority -> is_emergency DESC -> queue_number ASC)
+     *
+     * @param  Builder<Appointment>  $query
+     * @return Builder<Appointment>
+     */
+    public function scopeOrderedForQueueDisplay(Builder $query): Builder
+    {
+        $today = today()->toDateString();
+
+        return $query
+            ->orderByRaw(
+                'CASE WHEN DATE(appointment_date) = ? THEN 0 WHEN DATE(appointment_date) > ? THEN 1 ELSE 2 END',
+                [$today, $today]
+            )
+            ->orderByRaw('CASE WHEN DATE(appointment_date) >= ? THEN appointment_date END ASC', [$today])
+            ->orderByRaw('CASE WHEN DATE(appointment_date) < ? THEN appointment_date END DESC', [$today])
+            ->orderedByWaitingQueue();
     }
 
     public function consultation(): HasOne

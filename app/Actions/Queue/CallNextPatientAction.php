@@ -27,8 +27,7 @@ final class CallNextPatientAction
                 ->whereDate('appointment_date', $targetDate)
                 ->where('status', AppointmentStatus::Waiting)
                 ->when($doctorId !== null, fn ($query) => $query->where('doctor_id', $doctorId))
-                ->orderByDesc('is_emergency')
-                ->orderBy('queue_number')
+                ->orderedByWaitingQueue()
                 ->lockForUpdate()
                 ->first();
 

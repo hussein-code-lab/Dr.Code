@@ -90,6 +90,11 @@ class ListAppointments extends ListRecords
         ];
     }
 
+    public function getDefaultActiveTab(): string|int|null
+    {
+        return 'all';
+    }
+
     public function getTabs(): array
     {
         $todaySummary = app(ValidateBookingAvailabilityAction::class)->getDayCapacitySummary(today());
@@ -97,8 +102,21 @@ class ListAppointments extends ListRecords
             ? "{$todaySummary['current_count']} / {$todaySummary['max_bookings']}"
             : (string) $todaySummary['current_count'];
 
+        $activeTodayCount = Appointment::query()
+            ->whereDate('appointment_date', today())
+            ->whereIn('status', [AppointmentStatus::InConsultation, AppointmentStatus::Waiting])
+            ->count();
+
         return [
-            'all' => Tab::make('الكل')
+            'active_today' => Tab::make('طابور اليوم النشط')
+                ->icon('heroicon-m-queue-list')
+                ->modifyQueryUsing(fn (Builder $query): Builder => $query
+                    ->whereDate('appointment_date', today())
+                    ->whereIn('status', [AppointmentStatus::InConsultation, AppointmentStatus::Waiting]))
+                ->badge($activeTodayCount)
+                ->badgeColor($activeTodayCount > 0 ? 'success' : 'gray'),
+
+            'all' => Tab::make('كل الحجوزات')
                 ->badge(Appointment::count()),
 
             'today' => Tab::make('مواعيد اليوم')

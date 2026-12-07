@@ -1,20 +1,24 @@
 <?php
 
 use App\Actions\Queue\CallNextPatientAction;
+use App\Actions\Queue\GetLiveWaitingRoomStateAction;
 use App\Actions\Queue\MarkPatientNoShowAction;
 use App\Enums\AppointmentSource;
 use App\Enums\AppointmentStatus;
 use App\Enums\AppointmentType;
 use App\Enums\Gender;
 use App\Enums\WhatsappMessageType;
+use App\Filament\Resources\Appointments\Pages\ListAppointments;
 use App\Models\Admin;
 use App\Models\Appointment;
 use App\Models\Consultation;
 use App\Models\Patient;
 use App\Models\WhatsappLog;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Livewire\Livewire;
 
 uses(RefreshDatabase::class);
 
@@ -180,4 +184,166 @@ it('protects waiting room display and state endpoint with WAITING_ROOM_TOKEN and
     $this->actingAs($receptionist, 'admin')
         ->get(route('waiting-room.display'))
         ->assertSuccessful();
+});
+
+it('matches AppointmentsTable queue ordering identically with GetLiveWaitingRoomStateAction and supports quick emergency toggle', function (): void {
+    $receptionist = Admin::factory()->create(['name' => 'موظف استقبال']);
+    $receptionist->assignRole('receptionist');
+
+    $patients = collect(range(1, 8))->map(fn (int $i): Patient => Patient::create([
+        'name' => "مريض اختبار {$i}",
+        'phone' => '0105500000'.$i,
+        'gender' => Gender::Male,
+    ]));
+
+    // Seed mixed dates & statuses intentionally out of order
+    $yesterdayCompleted = Appointment::create([
+        'patient_id' => $patients[0]->id,
+        'appointment_date' => today()->subDay(),
+        'queue_number' => 1,
+        'type' => AppointmentType::Examination,
+        'status' => AppointmentStatus::Completed,
+        'source' => AppointmentSource::Reception,
+        'is_emergency' => false,
+        'fee' => 300,
+    ]);
+
+    $tomorrowBooked = Appointment::create([
+        'patient_id' => $patients[1]->id,
+        'appointment_date' => today()->addDay(),
+        'queue_number' => 1,
+        'type' => AppointmentType::Examination,
+        'status' => AppointmentStatus::Booked,
+        'source' => AppointmentSource::Online,
+        'is_emergency' => false,
+        'fee' => 300,
+    ]);
+
+    $todayCompleted1 = Appointment::create([
+        'patient_id' => $patients[2]->id,
+        'appointment_date' => today(),
+        'queue_number' => 1,
+        'type' => AppointmentType::Examination,
+        'status' => AppointmentStatus::Completed,
+        'source' => AppointmentSource::Reception,
+        'is_emergency' => false,
+        'fee' => 300,
+    ]);
+
+    $todayInConsultation2 = Appointment::create([
+        'patient_id' => $patients[3]->id,
+        'appointment_date' => today(),
+        'queue_number' => 2,
+        'type' => AppointmentType::Examination,
+        'status' => AppointmentStatus::InConsultation,
+        'source' => AppointmentSource::Reception,
+        'is_emergency' => false,
+        'fee' => 300,
+    ]);
+
+    $todayWaitingNormal3 = Appointment::create([
+        'patient_id' => $patients[4]->id,
+        'appointment_date' => today(),
+        'queue_number' => 3,
+        'type' => AppointmentType::Examination,
+        'status' => AppointmentStatus::Waiting,
+        'source' => AppointmentSource::Reception,
+        'is_emergency' => false,
+        'fee' => 300,
+    ]);
+
+    $todayWaitingNormal4 = Appointment::create([
+        'patient_id' => $patients[5]->id,
+        'appointment_date' => today(),
+        'queue_number' => 4,
+        'type' => AppointmentType::Examination,
+        'status' => AppointmentStatus::Waiting,
+        'source' => AppointmentSource::Reception,
+        'is_emergency' => false,
+        'fee' => 300,
+    ]);
+
+    $todayWaitingEmergency5 = Appointment::create([
+        'patient_id' => $patients[6]->id,
+        'appointment_date' => today(),
+        'queue_number' => 5,
+        'type' => AppointmentType::Examination,
+        'status' => AppointmentStatus::Waiting,
+        'source' => AppointmentSource::Reception,
+        'is_emergency' => true,
+        'fee' => 300,
+    ]);
+
+    $todayBooked6 = Appointment::create([
+        'patient_id' => $patients[7]->id,
+        'appointment_date' => today(),
+        'queue_number' => 6,
+        'type' => AppointmentType::Examination,
+        'status' => AppointmentStatus::Booked,
+        'source' => AppointmentSource::Online,
+        'is_emergency' => false,
+        'fee' => 300,
+    ]);
+
+    // 1. Live Waiting Room TV state order: current = #2, next = [#5 (emergency), #3, #4]
+    $tvState = app(GetLiveWaitingRoomStateAction::class)->execute();
+    expect($tvState['current_patient']['queue_number'])->toBe(2)
+        ->and(collect($tvState['next_patients'])->pluck('queue_number')->all())->toBe([5, 3, 4]);
+
+    // 2. Filament ListAppointments default ("all") order must place today's TV queue first, then booked/completed, then future, then past
+    $this->actingAs($receptionist, 'admin');
+
+    Livewire::test(ListAppointments::class)
+        ->assertCanSeeTableRecords([
+            $todayInConsultation2,
+            $todayWaitingEmergency5,
+            $todayWaitingNormal3,
+            $todayWaitingNormal4,
+            $todayBooked6,
+            $todayCompleted1,
+            $tomorrowBooked,
+            $yesterdayCompleted,
+        ], inOrder: true);
+
+    // 3. "طابور اليوم النشط" (active_today) tab must match the exact TV screen order (current + waiting)
+    Livewire::test(ListAppointments::class)
+        ->set('activeTab', 'active_today')
+        ->assertCanSeeTableRecords([
+            $todayInConsultation2,
+            $todayWaitingEmergency5,
+            $todayWaitingNormal3,
+            $todayWaitingNormal4,
+        ], inOrder: true)
+        ->assertCanNotSeeTableRecords([
+            $todayBooked6,
+            $todayCompleted1,
+            $tomorrowBooked,
+            $yesterdayCompleted,
+        ]);
+
+    // 4. Quick toggleEmergency action promotes #4 to emergency -> updates both table and TV state immediately
+    Livewire::test(ListAppointments::class)
+        ->set('activeTab', 'active_today')
+        ->callAction(TestAction::make('toggleEmergency')->table($todayWaitingNormal4))
+        ->assertCanSeeTableRecords([
+            $todayInConsultation2,
+            $todayWaitingNormal4,
+            $todayWaitingEmergency5,
+            $todayWaitingNormal3,
+        ], inOrder: true);
+
+    expect($todayWaitingNormal4->fresh()->is_emergency)->toBeTrue();
+
+    $updatedTvState = app(GetLiveWaitingRoomStateAction::class)->execute();
+    expect(collect($updatedTvState['next_patients'])->pluck('queue_number')->all())->toBe([4, 5, 3]);
+
+    // 5. Toggling emergency off restores #4 back to normal queue position (#5, #3, #4)
+    Livewire::test(ListAppointments::class)
+        ->set('activeTab', 'active_today')
+        ->callAction(TestAction::make('toggleEmergency')->table($todayWaitingNormal4));
+
+    expect($todayWaitingNormal4->fresh()->is_emergency)->toBeFalse();
+
+    $restoredTvState = app(GetLiveWaitingRoomStateAction::class)->execute();
+    expect(collect($restoredTvState['next_patients'])->pluck('queue_number')->all())->toBe([5, 3, 4]);
 });

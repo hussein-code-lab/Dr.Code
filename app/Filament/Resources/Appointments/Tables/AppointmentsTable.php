@@ -27,13 +27,14 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 
 class AppointmentsTable
 {
     public static function configure(Table $table): Table
     {
         return $table
-            ->defaultSort('appointment_date', 'desc')
+            ->defaultSort(fn (Builder $query): Builder => $query->orderedForQueueDisplay())
             ->columns([
                 TextColumn::make('queue_number')
                     ->label('الدور')
@@ -63,6 +64,7 @@ class AppointmentsTable
                 IconColumn::make('is_emergency')
                     ->label('طوارئ')
                     ->boolean()
+                    ->sortable()
                     ->trueIcon('heroicon-m-exclamation-triangle')
                     ->trueColor('danger')
                     ->falseIcon('heroicon-m-minus')
@@ -101,6 +103,38 @@ class AppointmentsTable
                     ->options(AppointmentStatus::class),
             ])
             ->recordActions([
+                Action::make('toggleEmergency')
+                    ->label(fn (Appointment $record): string => $record->is_emergency ? 'إلغاء طوارئ' : 'تفعيل طوارئ')
+                    ->icon(fn (Appointment $record): string => $record->is_emergency ? 'heroicon-m-arrow-down-circle' : 'heroicon-m-exclamation-triangle')
+                    ->color(fn (Appointment $record): string => $record->is_emergency ? 'gray' : 'danger')
+                    ->visible(function (Appointment $record): bool {
+                        $user = auth('admin')->user();
+
+                        return in_array($record->status, [AppointmentStatus::Booked, AppointmentStatus::Waiting], true)
+                            && $user instanceof Admin
+                            && (
+                                $user->hasRole('super_admin')
+                                || $user->can('manage_waiting_room')
+                                || $user->can('override_booking_capacity')
+                                || $user->can('update', $record)
+                            );
+                    })
+                    ->action(function (Appointment $record): void {
+                        $newState = ! (bool) $record->is_emergency;
+
+                        $record->update([
+                            'is_emergency' => $newState,
+                        ]);
+
+                        Notification::make()
+                            ->title($newState ? 'تم تفعيل أولوية الطوارئ للمريض' : 'تم إلغاء أولوية الطوارئ للمريض')
+                            ->body($newState
+                                ? "تم تقديم الدور #{$record->queue_number} إلى قمة طابور الانتظار وتحديث الشاشة فوراً."
+                                : "تمت إعادة الدور #{$record->queue_number} إلى ترتيبه الطبيعي في شاشة الانتظار.")
+                            ->color($newState ? 'danger' : 'info')
+                            ->send();
+                    }),
+
                 Action::make('checkIn')
                     ->label('تسجيل وصول')
                     ->icon('heroicon-m-arrow-right-end-on-rectangle')
